@@ -36,6 +36,36 @@ Open [http://localhost:3000](http://localhost:3000).
 ```bash
 npm run lint      # ESLint
 npx tsc --noEmit  # type check
+npm test          # offline test suite (tests/)
 npm run build     # production build
 npm run seed:demo # issuer account + active offering + investor account ready for a demo
 ```
+
+## Dependency audit
+
+Before every release, run both. Each must report **0 vulnerabilities**:
+
+```bash
+npm run audit:prod # what the site ships
+npm run audit:all  # the same, plus the development tools
+```
+
+They need the network, so they aren't part of `npm test`. Fix a finding by updating the package, or
+with an entry in `overrides` when another package pins the old version. Never use
+`npm audit fix --force` (it downgrades or replaces packages), an ignore list or a higher
+`--audit-level`.
+
+After any dependency change, `npm ci` must accept the lockfile with npm 10 and npm 11, on Linux and
+Windows, and `npm ls --all` must not report anything as invalid.
+
+### Overrides in `package.json`
+
+| Entry | Why it exists | Drop it when |
+|---|---|---|
+| `jayson` 5 | `@solana/web3.js` 1.x asks for jayson 4, which brings vulnerable `uuid` and `stream-json` versions | the site no longer uses `@solana/web3.js` 1.x, or a 1.x release asks for jayson 5 |
+| `ws@^8` | `viem` and `rpc-websockets`: at least 8.23.0, the fixed version. It must come before `ws@^7`, or npm 10 refuses the lockfile | `ws@^7` is dropped |
+| `ws@^7` | `jayson`: at least 7.5.14, the fixed version, and `utf-8-validate` 6, because `ws` 7 asks for 5 and `ws` 8 brings 6 | no package asks for `ws` 7 |
+| `toml` 5 | `@anchor-lang/core` asks for toml 3. It only uses it to read `Anchor.toml` in `workspace`, which the site never calls | `@anchor-lang/core` asks for toml 5.0.1 or later |
+
+`@anchor-lang/core` is pinned to 1.2.1: the browser build of 1.2.2 requires `fs`, which breaks
+`npm run build`. `tests/solana.test.ts` covers these packages, including that case.

@@ -2404,6 +2404,9 @@ src/
 public/
   niara-pme-logo.png   official logo (globe + ring + "NIARA", transparent
                        black PNG — only works on a light background)
+tests/                 `npm test`: offline, with Supabase and the Next.js request
+                       APIs in memory (support/); every new Server Action needs
+                       a row in server-actions.test.ts
 scripts/
   seed-demo.ts         `npm run seed:demo` — see "Demo seed"
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
@@ -2443,8 +2446,9 @@ supabase/
 ## Workflow
 
 1. Before coding, read the files involved — don't assume.
-2. Run `tsc --noEmit` and `npm run lint` at the end of each part; fix what
-   shows up.
+2. Run `tsc --noEmit`, `npm run lint` and `npm test` at the end of each part;
+   fix what shows up. Before a release, `npm run audit:prod` and
+   `npm run audit:all` must report 0 (see the README, "Dependency audit").
 3. Run `npm run dev`/`build` to confirm it compiles and the routes respond
    without SSR/WebGL errors.
 4. **Local commit at the end of each part**, message in **English** in the

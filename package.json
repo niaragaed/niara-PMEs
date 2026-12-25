@@ -11,6 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --import ./tests/support/hooks.mjs --test \"tests/*.test.ts\"",
+    "audit:prod": "npm audit --omit=dev --audit-level=low",
+    "audit:all": "npm audit --audit-level=low",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "backfill:onchain": "tsx scripts/backfill-onchain-cache.ts"
   },
