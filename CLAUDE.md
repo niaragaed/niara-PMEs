@@ -2338,9 +2338,12 @@ src/
     registration-schemas.ts  zod field schemas shared by the registration
                        and profile Server Actions (messages from the
                        dictionary)
+    required-env.ts    assertRequiredEnv(): next.config.ts calls it, so a build or start without
+                       the Supabase URL or anon key fails naming the variable
     input-limits.ts    LIMITS: the maximum size of every text a visitor can send, with
                        the reason. The Server Actions and the inputs' maxLength
                        read the same number — a new text field needs an entry here
+                       (passwords never get a maxLength: it cuts a pasted one)
     validation.ts      zod building blocks with a localized message for every
                        failure (never z.coerce: it turns "" and null into 0), and
                        the publication deadline rule shared by both networks
@@ -2413,12 +2416,15 @@ public/
 tests/                 `npm test`: offline, with Supabase and the Next.js request
                        APIs in memory (support/); every new Server Action needs
                        a row in server-actions.test.ts
+docs/
+  preview-environment.md  how to build the Supabase project and variables of the Vercel
+                       previews from zero. Previews never use production's project
 scripts/
   seed-demo.ts         `npm run seed:demo` — see "Demo seed"
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
                        of the on-chain event cache, outside Vercel's 60s cap
 supabase/
-  migrations/          0001–0017, schema + Res. CVM 88 invariants in
+  migrations/          0001–0019, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 

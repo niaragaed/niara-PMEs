@@ -11,7 +11,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useDictionary } from "@/lib/i18n/client";
-import { LIMITS } from "@/lib/input-limits";
+import { isPasswordTooLong, LIMITS } from "@/lib/input-limits";
 
 function mapAuthError(error: AuthError, t: Dictionary["partners"]["login"]["errors"]): string {
   if (error.code === "invalid_credentials") return t.invalidCredentials;
@@ -31,6 +31,10 @@ export function PartnersLoginForm() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    if (isPasswordTooLong(password)) {
+      setError(dict.signIn.errors.longPassword);
+      return;
+    }
     setPending(true);
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -63,7 +67,6 @@ export function PartnersLoginForm() {
         <input
           type="password"
           required
-          maxLength={LIMITS.passwordBytes}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           className="rounded-md border border-panel-border bg-military px-3 py-2 text-on-military focus:outline-none focus:ring-2 focus:ring-salmon"

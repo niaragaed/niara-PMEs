@@ -41,6 +41,12 @@ npm run build     # production build
 npm run seed:demo # issuer account + active offering + investor account ready for a demo
 ```
 
+`npm run build` and `npm start` stop with a message naming the variable when the Supabase URL or anon
+key is missing.
+
+Vercel previews use their own Supabase project, never production's: see
+[`docs/preview-environment.md`](./docs/preview-environment.md).
+
 ## Dependency audit
 
 Before every release, run both. Each must report **0 vulnerabilities**:

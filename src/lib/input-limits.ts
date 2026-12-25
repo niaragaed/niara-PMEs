@@ -1,5 +1,5 @@
 // Maximum size of every text a visitor can send, in one place. The Server Actions refuse anything
-// longer, and the form inputs use the same number as maxLength. Lengths are in characters
+// longer, and the form inputs use the same number as maxLength (except the password). Lengths are in characters
 // (JavaScript string length, the same unit as maxLength), except the password, which is in bytes.
 //
 // Hashes, addresses, transaction signatures and ids aren't here: each one is matched by a regular
@@ -7,7 +7,10 @@
 export const LIMITS = {
   /** Supabase Auth refuses an email above 255. */
   email: 255,
-  /** In BYTES: Supabase Auth refuses more, because bcrypt only reads the first 72. */
+  /**
+   * In BYTES: Supabase Auth refuses more, because bcrypt only reads the first 72. Never a maxLength:
+   * it would silently cut a pasted password. The forms show an error instead (isPasswordTooLong).
+   */
   passwordBytes: 72,
 
   /** Long Brazilian names, with several surnames, stay well under this. */

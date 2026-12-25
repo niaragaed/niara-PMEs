@@ -165,7 +165,6 @@ export function SignInPage({
 
             <TextField
               id="signin-password"
-              maxLength={LIMITS.passwordBytes}
               label={t.password.label}
               type="password"
               value={password}

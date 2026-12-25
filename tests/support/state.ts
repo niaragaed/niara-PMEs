@@ -1,6 +1,6 @@
 export type RecordedCall = {
   table: string;
-  op: "select" | "insert" | "update" | "upsert" | "rpc" | "storage";
+  op: "select" | "insert" | "update" | "upsert" | "rpc" | "storage" | "auth";
   filters: [string, unknown][];
   values?: Record<string, unknown>;
 };

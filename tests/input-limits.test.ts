@@ -113,13 +113,16 @@ test("any accepted amount fits a Postgres bigint", () => {
   assert.ok(reaisToCents("9".repeat(LIMITS.money))! <= BigInt("9223372036854775807"));
 });
 
-test("every text field of the forms that reach a server has a maxLength", () => {
+test("every text field of the forms that reach a server has a maxLength, except the password", () => {
   const files = ["cadastro/SignUpPage", "perfil/PersonalDataSection", "entrar/SignInPage", "empresa/OfferingsPage", "investir/OfferingDetailPage", "socios/PartnersLoginForm"];
   for (const file of files) {
     const source = readFileSync(`src/components/${file}.tsx`, "utf8");
     const fields = [...source.matchAll(/<(TextField|TextareaField|input)\s[\s\S]*?\/>/g)].map(([tag]) => tag);
     const text = fields.filter((tag) => !/type="(checkbox|radio|file)"/.test(tag));
     assert.ok(text.length > 0, file);
-    for (const tag of text) assert.match(tag, /maxLength=\{LIMITS\.\w+\}/, `${file}: ${tag}`);
+    for (const tag of text) {
+      if (tag.includes('type="password"')) assert.doesNotMatch(tag, /maxLength/, `${file}: ${tag}`);
+      else assert.match(tag, /maxLength=\{LIMITS\.\w+\}/, `${file}: ${tag}`);
+    }
   }
 });

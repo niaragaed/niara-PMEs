@@ -272,7 +272,6 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                 />
                 <TextField
                   id="signup-account-password"
-                  maxLength={LIMITS.passwordBytes}
                   label={t.account.password.label}
                   type="password"
                   value={accountPassword}

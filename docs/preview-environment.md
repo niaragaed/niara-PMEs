@@ -1,0 +1,211 @@
+# Preview environment
+
+Every Vercel preview must use its own Supabase project, never production's. A preview runs unreviewed
+code with the service role key, which ignores row level security: pointed at production, one bad branch
+can read or change real accounts.
+
+This guide builds that environment from zero. Values in `<ANGLE_BRACKETS>` are placeholders. Never
+write a real key, password or email in this file: the repository is public.
+
+| Placeholder | What it is |
+|---|---|
+| `<PREVIEW_REF>` | Reference ID of the preview Supabase project (20 letters, in its dashboard URL) |
+| `<PRODUCTION_REF>` | Reference ID of the production project. Only used to compare |
+| `<TEAM_SLUG>` | Vercel team or account slug, the end of every preview URL |
+| `<PREVIEW_URL>` | A stable preview address, such as the branch URL of a long-lived branch |
+
+You need Node 24, `npm ci` done in this repository, and access to the Supabase organization and the
+Vercel project. The commands are for Bash (Git Bash on Windows).
+
+## 1. Create the Supabase project
+
+1. In the Supabase dashboard, create a project named `niara-pmes-preview`, in the same region as
+   production (`sa-east-1`).
+2. Generate a new database password and keep it in the team's password manager. Don't reuse
+   production's.
+3. Copy `<PREVIEW_REF>` from the project's URL and compare it with `<PRODUCTION_REF>`. They must differ.
+
+## 2. Apply every migration, in order
+
+```bash
+npx supabase login
+npx supabase link --project-ref <PREVIEW_REF>
+npx supabase projects list          # the linked project must be niara-pmes-preview
+npx supabase db push --linked --dry-run
+```
+
+The dry run must list all 19 files, from `0001_core.sql` to `0019_storage_buckets.sql`. If it lists
+fewer, the project isn't new: stop and check which one is linked. Then apply them and remove the link,
+so that a later command can't reach the project by accident:
+
+```bash
+npx supabase db push --linked
+npx supabase migration list --linked   # local and remote must match on every line
+npx supabase unlink
+```
+
+These commands are for the CLI version in `package.json` (2.x). In version 3, `--linked` becomes
+`--remote`.
+
+Without the CLI, paste each file into the SQL Editor of the preview project, one at a time, in number
+order. Most of them can only run once.
+
+| Migration | Adds |
+|---|---|
+| `0001_core` | Issuers, offerings, investors, investments, payment events, and the Res. CVM 88 rules |
+| `0002_settlement` | Closing an offering: `settle_offering`, `mark_offering_settled` |
+| `0003_auth_link`, `0004_issuer_auth_link` | Link from investors and issuers to the login |
+| `0005_confirm_investment` | `confirm_investment` |
+| `0006_profile_details`, `0007_wallet_unique` | Phone, address and wallet, one account per wallet |
+| `0008_offer_details`, `0009_offer_public` | Share price and public offering fields |
+| `0010_issuer_logo`, `0011_issuer_banner` | Paths of the logo and the banner |
+| `0012_onchain_events_cache` to `0014_onchain_events_taxa` | Cache of on-chain events |
+| `0015_offering_onchain_publish`, `0016_offering_expected_emissor_wallet` | Publication on Sepolia |
+| `0017_solana_devnet` | Publication on Solana Devnet |
+| `0018_service_role_grants` | Table access for the server key. New Supabase projects no longer give it automatically |
+| `0019_storage_buckets` | The two Storage buckets |
+
+## 3. Check the tables and the buckets
+
+`0019_storage_buckets` creates both buckets with the settings the code expects:
+
+| Bucket | Public | Maximum size | File types |
+|---|---|---|---|
+| `issuer-logos` | yes | 2 MB (2097152 bytes) | `image/jpeg`, `image/png`, `image/webp` |
+| `issuer-banners` | yes | 3 MB (3145728 bytes) | `image/jpeg`, `image/png`, `image/webp` |
+
+They need no Storage policy: only the server writes to them. In the SQL Editor of the preview project:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id;
+
+-- Every row must have rls = true and server_access = true.
+select relname, relrowsecurity as rls,
+       has_table_privilege('service_role', oid, 'select') and has_table_privilege('service_role', oid, 'insert')
+         and has_table_privilege('service_role', oid, 'update') and has_table_privilege('service_role', oid, 'delete')
+         as server_access
+from pg_class
+where relnamespace = 'public'::regnamespace and relkind = 'r'
+order by relname;
+
+-- Must return no rows.
+select schemaname, tablename, policyname from pg_policies where schemaname in ('public', 'storage');
+```
+
+## 4. Configure Auth
+
+In the preview project, under **Authentication**:
+
+| Setting | Value | Why |
+|---|---|---|
+| Email provider | on | The only way to sign in |
+| Confirm email | **off** | Sign-up goes straight to the next step, which needs the session that Supabase only returns when this is off |
+| Allow new users to sign up | on | Used by `/cadastro` |
+| Anonymous sign-ins, other providers | off | The site doesn't use them |
+| Minimum password length | 6 | The forms check the same number |
+| Site URL | `<PREVIEW_URL>` | Used in the emails Supabase sends |
+| Redirect URLs | `https://*-<TEAM_SLUG>.vercel.app/**` and `http://localhost:3000/**` | Preview addresses change on every deployment |
+
+Never add the production domain here, or a preview address to the production project.
+
+To test `/socios`, create a user under **Authentication > Users** and put the same email in
+`NIARA_SOCIOS_EMAILS` (next step). Don't reuse a partner's production password.
+
+## 5. Set the Vercel variables
+
+First, look at what exists:
+
+```bash
+npx vercel@latest link
+npx vercel@latest env list
+```
+
+A variable listed for both Production and Preview gives previews the production value. For each one in
+the table below marked "preview's own", edit it in **Project Settings > Environment Variables**, leave
+only **Production** selected, then add a new one with only **Preview** selected:
+
+```bash
+npx vercel@latest env add NEXT_PUBLIC_SUPABASE_URL --environment preview
+npx vercel@latest env add SUPABASE_SERVICE_ROLE_KEY --environment preview --sensitive
+```
+
+The command asks for the value, so it doesn't end up in the shell history.
+
+| Variable | Preview value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | **Preview's own.** `https://<PREVIEW_REF>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Preview's own.** Publishable key of the preview project |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Preview's own**, sensitive. Secret key of the preview project |
+| `NEXT_PUBLIC_SITE_URL` | **Preview's own.** `<PREVIEW_URL>`, without a trailing slash |
+| `NIARA_SOCIOS_EMAILS` | **Preview's own.** Only test emails |
+| `CRON_SECRET` | **Preview's own**, sensitive, a new random value. Optional: Vercel doesn't run the cron job on previews |
+| `NIARA_ENV` | `demo` |
+| `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
+| `NEXT_PUBLIC_SEPOLIA_RPC_URL` | A Sepolia RPC. Preferably a separate key, so previews don't use up production's quota |
+| `NEXT_PUBLIC_MOCKBRL_ADDRESS`, `NEXT_PUBLIC_OFERTAS_ONCHAIN`, `NEXT_PUBLIC_ORQUESTRADOR_ADDRESS` | Same as production: public testnet addresses |
+| `DATABASE_URL`, `DIRECT_URL` | Don't set. The site doesn't read them, and production's must not be in Preview |
+
+Previews and production share the testnets: an offering published from a preview is a real testnet
+offering, and the Solana ones also show up on the production showcase.
+
+Variables only reach new deployments. Redeploy the branch after changing any of them. If the Supabase
+URL or the publishable key is missing, the build stops with a message naming it.
+
+## 6. Load the demo data
+
+`npm run seed:demo` reads `.env.local`, which may point to another project. Use a separate file, which
+git ignores and Next.js doesn't load:
+
+```bash
+# .env.preview-seed
+NEXT_PUBLIC_SUPABASE_URL=https://<PREVIEW_REF>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<SECRET_KEY_OF_THE_PREVIEW_PROJECT>
+NIARA_ENV=demo
+NIARA_DEMO_PASSWORD=<A_NEW_PASSWORD>
+```
+
+Check the target, then run the seed. Its values win over the ones in `.env.local`:
+
+```bash
+node --env-file=.env.preview-seed -p "process.env.NEXT_PUBLIC_SUPABASE_URL"   # must contain <PREVIEW_REF>
+node --env-file=.env.preview-seed --import tsx scripts/seed-demo.ts
+```
+
+All four lines must be filled in: anything left out is taken from `.env.local`. The script creates one
+issuer, one investor and an active offering, and prints both logins. Each run adds another offering.
+Delete the file when you're done.
+
+## 7. Check that a preview doesn't point to production
+
+Do this after the first deployment and whenever a Supabase variable changes.
+
+1. **Variables.** `npx vercel@latest env list --environment preview` must list the Supabase variables,
+   and none of them may also be set for Production.
+2. **The deployed code.** Open `/entrar` on the preview and run this in the browser console:
+
+   ```js
+   const refs = new Set();
+   for (const { src } of document.scripts) {
+     if (!src.startsWith(location.origin)) continue;
+     const code = await (await fetch(src)).text();
+     for (const [, ref] of code.matchAll(/https:\/\/([a-z0-9]+)\.supabase\.co/g)) refs.add(ref);
+   }
+   console.log([...refs]);
+   ```
+
+   It must print only `<PREVIEW_REF>`. The server uses the same URL, copied into the code by the same
+   build. A production secret key left behind wouldn't open production either: the preview project
+   refuses it, and reads fail.
+3. **The data.** Create a throwaway account at `/cadastro` on the preview. It must appear under
+   **Authentication > Users** in the preview project, and not in production.
+4. **The pages.** Sign in with the demo issuer, upload a logo at `/perfil` and open
+   `/negociar/token-pmes`: the image address must contain `<PREVIEW_REF>`.
+
+If any check shows `<PRODUCTION_REF>`, delete that deployment, fix the variable and redeploy. An old
+deployment keeps the values it was built with.
+
+## Keeping it up to date
+
+- Apply each new migration to the preview project before opening a pull request that needs it.
+- A migration that creates a table must also grant it to `service_role` (see `0018`).
+- To start over, delete the preview project and repeat this guide.

@@ -43,6 +43,11 @@ function query(table) {
   return builder;
 }
 
+const credentials = async (name, values) => {
+  state.calls.push({ table: `auth:${name}`, op: "auth", filters: [], values });
+  return { data: {}, error: null };
+};
+
 function supabase(kind) {
   return {
     auth: {
@@ -50,6 +55,8 @@ function supabase(kind) {
         await state.onGetUser?.(state.ssrOptions);
         return { data: { user: state.user }, error: null };
       },
+      signUp: (values) => credentials("signUp", values),
+      signInWithPassword: (values) => credentials("signInWithPassword", values),
     },
     from: (table) => {
       if (kind !== "admin") throw new Error("tests: only the admin client may read tables");
@@ -97,6 +104,7 @@ export const headers = async () => new Headers({ host: "test.local", "accept-lan
 export const revalidatePath = () => {};
 
 // next/navigation
+export const useRouter = () => ({ push: () => {}, refresh: () => {} });
 export function redirect(url) {
   throw new RedirectError(url);
 }
