@@ -1,0 +1,102 @@
+// One module standing in for next/headers, next/cache, next/navigation, server-only and both Supabase
+// packages (see hooks.mjs). The state lives on globalThis.__testState, set by tests/support/state.ts.
+import { createServerClient as realCreateServerClient } from "@supabase/ssr";
+
+const state = (globalThis.__testState ??= {
+  user: null,
+  rows: {},
+  calls: [],
+  cookies: [],
+  setCookies: [],
+  ssrOptions: null,
+  onGetUser: null,
+  realSsr: false,
+});
+
+class RedirectError extends Error {
+  constructor(url) {
+    super(`NEXT_REDIRECT ${url}`);
+    this.redirectUrl = url;
+  }
+}
+
+/** A chainable, awaitable query: records the call and answers from state.rows[table]. */
+function query(table) {
+  const call = { table, op: "select", filters: [], values: undefined };
+  const rows = () => (state.rows[table] ?? []).filter((row) => call.filters.every(([k, v]) => row[k] === v));
+  const result = (data) => {
+    state.calls.push(call);
+    return Promise.resolve({ data, error: null });
+  };
+  const builder = {
+    select: () => builder,
+    order: () => builder,
+    in: () => builder,
+    eq: (column, value) => (call.filters.push([column, value]), builder),
+    insert: (values) => ((call.op = "insert"), (call.values = values), builder),
+    update: (values) => ((call.op = "update"), (call.values = values), builder),
+    upsert: (values) => ((call.op = "upsert"), (call.values = values), builder),
+    maybeSingle: () => result(rows()[0] ?? null),
+    single: () => result(rows()[0] ?? null),
+    then: (resolve, reject) => result(rows()).then(resolve, reject),
+  };
+  return builder;
+}
+
+function supabase(kind) {
+  return {
+    auth: {
+      getUser: async () => {
+        await state.onGetUser?.(state.ssrOptions);
+        return { data: { user: state.user }, error: null };
+      },
+    },
+    from: (table) => {
+      if (kind !== "admin") throw new Error("tests: only the admin client may read tables");
+      return query(table);
+    },
+    rpc: async (name, values) => {
+      state.calls.push({ table: `rpc:${name}`, op: "rpc", filters: [], values });
+      return { data: null, error: null };
+    },
+    storage: {
+      from: (bucket) => {
+        state.calls.push({ table: `storage:${bucket}`, op: "storage", filters: [] });
+        return {
+          upload: async () => ({ error: null }),
+          remove: async () => ({ error: null }),
+          info: async () => ({ data: null, error: null }),
+          list: async () => ({ data: [], error: null }),
+        };
+      },
+    },
+  };
+}
+
+// @supabase/ssr
+export function createServerClient(url, key, options) {
+  // tests/proxy.test.ts runs the real library against a local auth server.
+  if (state.realSsr) return realCreateServerClient(url, key, options);
+  state.ssrOptions = options;
+  return supabase("session");
+}
+export const createBrowserClient = () => supabase("session");
+
+// @supabase/supabase-js
+export const createClient = () => supabase("admin");
+
+// next/headers
+export const cookies = async () => ({
+  get: (name) => state.cookies.find((cookie) => cookie.name === name),
+  getAll: () => state.cookies,
+  set: (name, value, options) => state.setCookies.push({ name, value, options }),
+});
+export const headers = async () => new Headers({ host: "test.local", "accept-language": "en" });
+
+// next/cache
+export const revalidatePath = () => {};
+
+// next/navigation
+export function redirect(url) {
+  throw new RedirectError(url);
+}
