@@ -9,6 +9,7 @@ import { BannerUpload } from "./BannerUpload";
 import { CardPreview } from "./CardPreview";
 import { ReadField, SelectField, TextareaField, TextField } from "./FormField";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { LIMITS } from "@/lib/input-limits";
 import {
   isValidCEP,
   isValidBirthDate,
@@ -366,6 +367,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               {personType === "pf" ? (
                 <TextField
                   id="pd-name"
+                  maxLength={LIMITS.fullName}
                   label={t.fields.fullName}
                   value={draft.fullName}
                   onChange={handleFieldChange("fullName")}
@@ -376,6 +378,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
                 <>
                   <TextField
                     id="pd-legal-name"
+                    maxLength={LIMITS.legalName}
                     label={t.fields.legalName}
                     value={draft.legalName}
                     onChange={handleFieldChange("legalName")}
@@ -383,6 +386,8 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
                   />
                   <TextField
                     id="pd-trade-name"
+                    maxLength={LIMITS.tradeName}
+                    error={errors.tradeName}
                     label={t.fields.tradeName}
                     value={draft.tradeName}
                     onChange={handleFieldChange("tradeName")}
@@ -391,6 +396,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               )}
               <TextField
                 id="pd-document"
+                maxLength={LIMITS.taxId}
                 label={documentLabel}
                 value={draft.document}
                 onChange={handleFieldChange("document")}
@@ -401,6 +407,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               {personType === "pf" && (
                 <TextField
                   id="pd-birth-date"
+                  maxLength={LIMITS.birthDate}
                   label={t.fields.birthDate}
                   value={draft.birthDate}
                   onChange={handleFieldChange("birthDate")}
@@ -412,6 +419,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               {personType === "pj" && (
                 <TextField
                   id="pd-revenue"
+                  maxLength={LIMITS.money}
                   label={t.fields.grossAnnualRevenue}
                   value={draft.annualRevenueReais}
                   onChange={handleFieldChange("annualRevenueReais")}
@@ -423,6 +431,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               <ReadField label={t.fields.email} value={profile.email} />
               <TextField
                 id="pd-phone"
+                maxLength={LIMITS.phone}
                 label={t.fields.phone}
                 value={draft.phone}
                 onChange={handleFieldChange("phone")}
@@ -444,6 +453,8 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <TextField
                   id="pd-sector"
+                  maxLength={LIMITS.sector}
+                  error={errors.sector}
                   label={t.fields.sector}
                   value={draft.sector}
                   onChange={handleFieldChange("sector")}
@@ -451,6 +462,8 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               </div>
               <TextareaField
                 id="pd-business-summary"
+                maxLength={LIMITS.businessSummary}
+                error={errors.businessSummary}
                 label={t.fields.businessSummary}
                 value={draft.businessSummary}
                 onChange={(event) => setDraft((current) => ({ ...current, businessSummary: event.target.value }))}
@@ -479,6 +492,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField
                 id="pd-cep"
+                maxLength={LIMITS.cep}
                 label={t.fields.cep}
                 value={draft.cep}
                 onChange={handleFieldChange("cep")}
@@ -488,6 +502,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               />
               <TextField
                 id="pd-street"
+                maxLength={LIMITS.street}
                 label={t.fields.street}
                 value={draft.street}
                 onChange={handleFieldChange("street")}
@@ -496,6 +511,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               />
               <TextField
                 id="pd-number"
+                maxLength={LIMITS.number}
                 label={t.fields.number}
                 value={draft.number}
                 onChange={handleFieldChange("number")}
@@ -503,12 +519,15 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               />
               <TextField
                 id="pd-complement"
+                maxLength={LIMITS.complement}
+                error={errors.complement}
                 label={t.fields.complement}
                 value={draft.complement}
                 onChange={handleFieldChange("complement")}
               />
               <TextField
                 id="pd-district"
+                maxLength={LIMITS.district}
                 label={t.fields.district}
                 value={draft.district}
                 onChange={handleFieldChange("district")}
@@ -516,6 +535,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
               />
               <TextField
                 id="pd-city"
+                maxLength={LIMITS.city}
                 label={t.fields.city}
                 value={draft.city}
                 onChange={handleFieldChange("city")}

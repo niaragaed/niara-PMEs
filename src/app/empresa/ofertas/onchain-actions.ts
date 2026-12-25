@@ -42,14 +42,9 @@ import { UNIT_ON_CHAIN } from "@/lib/web3/gates";
 import { formatBRL } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { publicationAttemptError, publicationAttemptFields } from "@/lib/validation";
 
 export type RegisterAttemptState = { status: "success" } | { status: "error"; message: string };
-
-const registerAttemptSchema = z.object({
-  offeringId: z.string().uuid(),
-  txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
-  deadlineUnixSeconds: z.number().int().positive(),
-});
 
 /**
  * Called by the client as soon as the wallet returns the transaction hash — BEFORE waiting for
@@ -73,9 +68,13 @@ export async function registerAttempt(input: unknown): Promise<RegisterAttemptSt
     return { status: "error", message: e.issuersOnly.publish };
   }
 
-  const parsed = registerAttemptSchema.safeParse(input);
+  // The instant stored as opens_at, so the deadline is checked against the row's own window.
+  const opensAt = new Date();
+  const parsed = z
+    .object({ ...publicationAttemptFields(e, opensAt), txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/) })
+    .safeParse(input);
   if (!parsed.success) {
-    return { status: "error", message: e.publication.invalidData };
+    return { status: "error", message: publicationAttemptError(parsed.error, e) };
   }
   const { offeringId, txHash, deadlineUnixSeconds } = parsed.data;
 
@@ -95,7 +94,6 @@ export async function registerAttempt(input: unknown): Promise<RegisterAttemptSt
     return { status: "error", message: e.publication.noLinkedWallet };
   }
 
-  const opensAt = new Date();
   const closesAt = new Date(deadlineUnixSeconds * 1000);
 
   // Atomic: whoever gets there first in a race between two clicks wins (same pattern as

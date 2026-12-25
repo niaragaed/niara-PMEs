@@ -27,19 +27,12 @@ import { currentBlockHeight, readVerifiedOfferingAccount, readPublicationTx } fr
 import { describeSolanaError } from "@/lib/solana/errors";
 import { formatBRL } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
+import { publicationAttemptError, publicationAttemptFields } from "@/lib/validation";
 import type { ConfirmPublicationState, RegisterAttemptState, CheckConsistencyState } from "./onchain-actions";
 
 /** Fallback (row without lastValidBlockHeight): after this with no sign on the network, the blockhash expired. */
 const ATTEMPT_EXPIRATION_MS = 3 * 60 * 1000;
 const CLOCK_SKEW_S = 120;
-
-const registerSchema = z.object({
-  offeringId: z.string().uuid(),
-  signature: z.string().regex(BASE58_SIGNATURE),
-  deadlineUnixSeconds: z.number().int().positive(),
-  /** lastValidBlockHeight of the signed transaction's blockhash (only decides when it expired). */
-  lastValidBlockHeight: z.number().int().positive(),
-});
 
 /**
  * Called by the client with the transaction ALREADY SIGNED by Phantom and NOT sent yet. Freezes
@@ -54,9 +47,18 @@ export async function registerAttemptSolana(input: unknown): Promise<RegisterAtt
     return { status: "error", message: e.issuersOnly.publish };
   }
 
-  const parsed = registerSchema.safeParse(input);
+  // The instant stored as opens_at, so the deadline is checked against the row's own window.
+  const opensAt = new Date();
+  const parsed = z
+    .object({
+      ...publicationAttemptFields(e, opensAt),
+      signature: z.string().regex(BASE58_SIGNATURE),
+      // lastValidBlockHeight of the signed transaction's blockhash (only decides when it expired).
+      lastValidBlockHeight: z.number().int().positive(),
+    })
+    .safeParse(input);
   if (!parsed.success) {
-    return { status: "error", message: e.publication.invalidData };
+    return { status: "error", message: publicationAttemptError(parsed.error, e) };
   }
   const { offeringId, signature, deadlineUnixSeconds, lastValidBlockHeight } = parsed.data;
 
@@ -82,7 +84,7 @@ export async function registerAttemptSolana(input: unknown): Promise<RegisterAtt
       tx_hash: signature,
       chain_id: null,
       sync_status: "pendente",
-      opens_at: new Date().toISOString(),
+      opens_at: opensAt.toISOString(),
       closes_at: new Date(deadlineUnixSeconds * 1000).toISOString(),
       expected_emissor_wallet: linkedWallet,
       solana_ultimo_bloco_valido: lastValidBlockHeight,

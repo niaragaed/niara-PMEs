@@ -2338,6 +2338,12 @@ src/
     registration-schemas.ts  zod field schemas shared by the registration
                        and profile Server Actions (messages from the
                        dictionary)
+    input-limits.ts    LIMITS: the maximum size of every text a visitor can send, with
+                       the reason. The Server Actions and the inputs' maxLength
+                       read the same number — a new text field needs an entry here
+    validation.ts      zod building blocks with a localized message for every
+                       failure (never z.coerce: it turns "" and null into 0), and
+                       the publication deadline rule shared by both networks
     ports.ts           PaymentGateway/KycProvider/ChainRegistry interfaces
     adapters.ts        picks the implementation by env var, mock by default
     mocks.ts           mock payment/KYC/issuance — every ref prefixed

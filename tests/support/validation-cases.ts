@@ -1,16 +1,17 @@
 // Every zod schema of the site, through the code that uses it: the field sets of
 // registration-schemas.ts directly, the ones private to the Server Actions through the action.
 // tests/validation.test.ts checks each case against `accepted` and against the verdicts recorded
-// with zod 4.4.3 (tests/fixtures/zod-4.4.3-verdicts.json).
+// (tests/fixtures/zod-4.4.3-verdicts.json). The clock is stopped at NOW.
 import { z } from "zod";
 import { createAccount } from "@/app/cadastro/actions";
-import { closeOffering, createOffering } from "@/app/empresa/ofertas/actions";
+import { activateOffering, closeOffering, createOffering } from "@/app/empresa/ofertas/actions";
 import { checkConsistency, confirmPublication, registerAttempt } from "@/app/empresa/ofertas/onchain-actions";
 import { confirmPublicationSolana, registerAttemptSolana, verifyConsistencySolana } from "@/app/empresa/ofertas/solana-actions";
 import { confirmInvestment, loadPublicOffering, reserveInvestment } from "@/app/investir/actions";
 import { saveWallet, updateProfile } from "@/app/perfil/actions";
 import { prepareSolanaLink, saveSolanaWallet } from "@/app/perfil/solana-actions";
 import { en } from "@/lib/i18n/en";
+import { LIMITS } from "@/lib/input-limits";
 import { investorFields, issuerFields } from "@/lib/registration-schemas";
 import { loadConfirmedOnChainOfferingById } from "@/lib/web3/confirmedOfferings";
 import { ACCOUNT_ID, OFFERING_ID, outcome, signInAs, state, writes } from "./state";
@@ -21,6 +22,10 @@ export type ValidationCase = { name: string; accepted: boolean; run: () => Promi
 
 const MISSING = Symbol("missing");
 const long = "x".repeat(100_000);
+
+/** In unix seconds. Deadlines are checked against the current time, so the cases need a fixed one. */
+export const NOW = 1_800_000_000;
+const DAY = 24 * 60 * 60;
 
 type Field = { ok?: unknown[]; bad?: unknown[] };
 type ObjectSpec = {
@@ -59,34 +64,37 @@ function objectCases({ name, valid, fields, run }: ObjectSpec): ValidationCase[]
 
 const uuidOk = [OFFERING_ID, OFFERING_ID.toUpperCase(), "00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff"];
 const uuidBad = ["", "abc", 7, ` ${OFFERING_ID}`, OFFERING_ID.replaceAll("-", ""), `${OFFERING_ID}0`, "33333333-3333-9333-8333-333333333333", "33333333-3333-4333-1333-333333333333", `${OFFERING_ID}\n`];
-const moneyOk = ["0", "5000000", "5.000.000,00", "1,5", " 10,00 "];
-const moneyBad = ["", "   ", "abc", "-1", "1.00", "1,234", "1,", "5 000", "1e3", 10];
-const requiredText: Field = { ok: ["a", "  padded  ", long], bad: ["", "   ", 5] };
-const optionalText: Field = { ok: ["", "   ", "text"], bad: [5] };
+const moneyOk = ["0", "5000000", "5.000.000,00", "1,5", " 10,00 ", "9.999.999.999,99", "9".repeat(LIMITS.money)];
+const moneyBad = ["", "   ", "abc", "-1", "1.00", "1,234", "1,", "5 000", "1e3", 10, "10.000.000.000,00", "9".repeat(LIMITS.money + 1)];
+// "é" is one character but two bytes, and " " at the ends is trimmed before counting.
+const requiredText = (max: number): Field => ({ ok: ["a", "  padded  ", "é".repeat(max), ` ${"x".repeat(max)} `], bad: ["", "   ", 5, "x".repeat(max + 1), long] });
+const optionalText = (max: number): Field => ({ ok: ["", "   ", "text", "é".repeat(max)], bad: [5, "x".repeat(max + 1), long] });
+/** A formatted value padded with spaces to a given length: its digits alone would still be valid. */
+const padded = (value: string, length: number) => value.padStart(length);
 
 const address: Record<string, Field> = {
-  phone: { ok: ["1133334444", "(11) 93333-4444"], bad: ["", "113333444", "119333344445", 11933334444] },
-  cep: { ok: ["01310100"], bad: ["", "0131010", "013101000"] },
-  street: requiredText,
-  number: requiredText,
-  complement: optionalText,
-  district: requiredText,
-  city: requiredText,
+  phone: { ok: ["1133334444", "(11) 93333-4444", padded("1133334444", LIMITS.phone)], bad: [padded("1133334444", LIMITS.phone + 1), "", "113333444", "119333344445", 11933334444] },
+  cep: { ok: ["01310100", padded("01310100", LIMITS.cep)], bad: [padded("01310100", LIMITS.cep + 1), "", "0131010", "013101000"] },
+  street: requiredText(LIMITS.street),
+  number: requiredText(LIMITS.number),
+  complement: optionalText(LIMITS.complement),
+  district: requiredText(LIMITS.district),
+  city: requiredText(LIMITS.city),
   state: { ok: ["sp", " RJ "], bad: ["", "S", "SPX", "S1"] },
 };
 const validAddress = { phone: "(11) 3333-4444", cep: "01310-100", street: "Rua A", number: "10", complement: "", district: "Centro", city: "São Paulo", state: "SP" };
 const investor = { fullName: "Demo Person", taxId: "123.456.789-01", birthDate: "29/02/2000", ...validAddress };
 const issuer = { legalName: "Demo Ltda", tradeName: "", taxId: "12.345.678/0001-90", annualRevenueReais: "1.000.000,00", ...validAddress };
 const investorSpec: Record<string, Field> = {
-  fullName: requiredText,
-  taxId: { ok: ["12345678901"], bad: ["", "1234567890", "123456789012"] },
+  fullName: requiredText(LIMITS.fullName),
+  taxId: { ok: ["12345678901", padded("12345678901", LIMITS.taxId)], bad: [padded("12345678901", LIMITS.taxId + 1), "", "1234567890", "123456789012"] },
   birthDate: { ok: ["01/01/1900"], bad: ["", "31/02/2000", "29/02/2001", "01/13/2000", "2000-01-01", "1/1/2000", "31/12/1899", "01/01/9999"] },
   ...address,
 };
 const issuerSpec: Record<string, Field> = {
-  legalName: requiredText,
-  tradeName: optionalText,
-  taxId: { ok: ["12345678000190"], bad: ["", "1234567800019", "123456780001900"] },
+  legalName: requiredText(LIMITS.legalName),
+  tradeName: optionalText(LIMITS.tradeName),
+  taxId: { ok: ["12345678000190", padded("12345678000190", LIMITS.taxId)], bad: [padded("12345678000190", LIMITS.taxId + 1), "", "1234567800019", "123456780001900"] },
   annualRevenueReais: { ok: moneyOk, bad: moneyBad },
   ...address,
 };
@@ -139,7 +147,11 @@ const single = (name: string, ok: unknown[], bad: unknown[], run: (input: unknow
 const offering = { baseCapReais: "1.000.000,00", targetMinReais: "500.000,00", additionalLotPct: "25", windowDays: "180", sharePriceReais: "10,00", category: "pmes", network: "sepolia" };
 const evmWallet = "0x52908400098527886E0F7030069857D2E4169EE7";
 const solanaWallet = "FKefGFhUmgXBM1xCtSFBWpoNnp3wuPJs6Yddpsp67J2y";
-const deadline: Field = { ok: [1, 1_900_000_000], bad: ["1900000000", 0, -1, 1.5, NaN, Infinity, 2 ** 53] };
+const blockHeight: Field = { ok: [1, 1_900_000_000], bad: ["1900000000", 0, -1, 1.5, NaN, Infinity, 2 ** 53] };
+const deadline: Field = {
+  ok: [NOW + 1, NOW + 180 * DAY],
+  bad: ["1900000000", 0, -1, 1.5, NaN, Infinity, 2 ** 53, 1, NOW, NOW + 180 * DAY + 1, NOW + 0.5, 1_900_000_000, 9_000_000_000_000, 2 ** 53 - 1],
+};
 
 export const cases: ValidationCase[] = [
   ...objectCases({ name: "investorFields", valid: investor, fields: investorSpec, run: parse(z.object(investorFields(e))) }),
@@ -148,10 +160,10 @@ export const cases: ValidationCase[] = [
   ...objectCases({
     name: "updateProfile (issuer)",
     valid: { ...issuer, sector: "Food", businessSummary: "Bakery", publishCnpj: true },
-    fields: { sector: optionalText, businessSummary: { ...optionalText, ok: [long] }, publishCnpj: { ok: [false], bad: ["true", 1, ""] }, annualRevenueReais: { bad: ["x"] } },
+    fields: { sector: optionalText(LIMITS.sector), businessSummary: optionalText(LIMITS.businessSummary), publishCnpj: { ok: [false], bad: ["true", 1, ""] }, annualRevenueReais: { bad: ["x"] } },
     run: action("issuer", updateProfile, [e.fixFields]),
   }),
-  ...objectCases({ name: "updateProfile (investor)", valid: investor, fields: { fullName: requiredText }, run: action("investor", updateProfile, [e.fixFields]) }),
+  ...objectCases({ name: "updateProfile (investor)", valid: investor, fields: { fullName: requiredText(LIMITS.fullName) }, run: action("investor", updateProfile, [e.fixFields]) }),
   ...objectCases({
     name: "createOffering",
     valid: offering,
@@ -159,9 +171,9 @@ export const cases: ValidationCase[] = [
       baseCapReais: { ok: moneyOk, bad: moneyBad },
       targetMinReais: { ok: moneyOk, bad: moneyBad },
       sharePriceReais: { ok: moneyOk, bad: moneyBad },
-      // z.coerce.number(): null, "" and [] become 0, which is inside 0-25.
-      additionalLotPct: { ok: [0, "0", 25, " 5 ", "1e1", "0x10", "25.0", null, "", [], true], bad: [-1, 26, 0.5, "10,5", "abc", NaN, Infinity] },
-      windowDays: { ok: [1, "1", 180, true], bad: [0, 181, 1.5, "", "abc", []] },
+      // null, "", [] and true are not numbers: Number() would turn them into 0 and 1.
+      additionalLotPct: { ok: [0, "0", 25, " 5 ", "1e1", "0x10", "25.0", " 25 ", "25".padStart(LIMITS.wholeNumber, "0")], bad: ["", "   ", [], true, "25".padStart(LIMITS.wholeNumber + 1, "0"), -1, 26, 0.5, "10,5", "abc", NaN, Infinity] },
+      windowDays: { ok: [1, "1", 180, "180"], bad: [true, "   ", "181", 0, 181, 1.5, "", "abc", []] },
       category: { ok: ["agro", "imobiliario", "auto", "divida"], bad: ["", "PMES", "other"] },
       network: { ok: ["solana-devnet"], bad: ["", "mainnet", "solana"] },
     },
@@ -175,15 +187,15 @@ export const cases: ValidationCase[] = [
   }),
   ...objectCases({
     name: "registerAttempt",
-    valid: { offeringId: OFFERING_ID, txHash: `0x${"aB".repeat(32)}`, deadlineUnixSeconds: 1_900_000_000 },
+    valid: { offeringId: OFFERING_ID, txHash: `0x${"aB".repeat(32)}`, deadlineUnixSeconds: NOW + 30 * DAY },
     fields: { offeringId: { ok: uuidOk, bad: uuidBad }, txHash: { bad: ["", "ab".repeat(32), `0x${"a".repeat(63)}`, `0x${"a".repeat(65)}`, `0x${"g".repeat(64)}`] }, deadlineUnixSeconds: deadline },
-    run: action("issuer", registerAttempt, [e.publication.invalidData]),
+    run: action("issuer", registerAttempt, [e.publication.invalidData, e.publication.invalidDeadline]),
   }),
   ...objectCases({
     name: "registerAttemptSolana",
-    valid: { offeringId: OFFERING_ID, signature: "5".repeat(88), deadlineUnixSeconds: 1_900_000_000, lastValidBlockHeight: 400_000_000 },
-    fields: { offeringId: { ok: uuidOk, bad: uuidBad }, signature: { ok: ["5".repeat(64), "5".repeat(90)], bad: ["", "5".repeat(63), "5".repeat(91), "0".repeat(88), "l".repeat(88)] }, deadlineUnixSeconds: deadline, lastValidBlockHeight: deadline },
-    run: action("issuer", registerAttemptSolana, [e.publication.invalidData]),
+    valid: { offeringId: OFFERING_ID, signature: "5".repeat(88), deadlineUnixSeconds: NOW + 30 * DAY, lastValidBlockHeight: 400_000_000 },
+    fields: { offeringId: { ok: uuidOk, bad: uuidBad }, signature: { ok: ["5".repeat(64), "5".repeat(90)], bad: ["", "5".repeat(63), "5".repeat(91), "0".repeat(88), "l".repeat(88)] }, deadlineUnixSeconds: deadline, lastValidBlockHeight: blockHeight },
+    run: action("issuer", registerAttemptSolana, [e.publication.invalidData, e.publication.invalidDeadline]),
   }),
   ...objectCases({
     name: "saveSolanaWallet",
@@ -196,6 +208,7 @@ export const cases: ValidationCase[] = [
   ...single("confirmInvestment", uuidOk, uuidBad, action("investor", confirmInvestment, [e.invest.invalidInvestment])),
   ...(
     [
+      ["activateOffering", activateOffering],
       ["closeOffering", closeOffering],
       ["confirmPublication", confirmPublication],
       ["checkConsistency", checkConsistency],

@@ -13,16 +13,16 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { chain } from "@/lib/adapters";
 import { resolveAccount } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MONEY_FORMAT, reaisToCents } from "@/lib/money";
+import { reaisToCents } from "@/lib/money";
 import { getDictionary } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { MAX_ADDITIONAL_LOT_PCT, MAX_WINDOW_DAYS, MS_PER_DAY } from "@/lib/input-limits";
 import { firstFieldErrors } from "@/lib/registration-schemas";
+import { moneyText, wholeNumber } from "@/lib/validation";
 
 export type OfferingActionState =
   | { status: "success" }
   | { status: "error"; message: string; fieldErrors?: Partial<Record<string, string>> };
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // Same set of categories as the offerings.category CHECK (0009) and the TokenCategory type
 // (src/lib/mock/assets.ts) — all selectable in this demo; the database CHECK remains the real
@@ -31,11 +31,21 @@ const OFFERING_CATEGORIES = ["pmes", "agro", "imobiliario", "auto", "divida"] as
 
 function createOfferingSchema(e: Dictionary["serverErrors"]) {
   return z.object({
-    baseCapReais: z.string().trim().min(1, e.offerings.valueRequired).regex(MONEY_FORMAT, e.moneyFormat),
-    targetMinReais: z.string().trim().min(1, e.offerings.minTargetRequired).regex(MONEY_FORMAT, e.moneyFormat),
-    additionalLotPct: z.coerce.number().int().min(0).max(25),
-    windowDays: z.coerce.number().int().min(1).max(180),
-    sharePriceReais: z.string().trim().min(1, e.offerings.valuePerShareRequired).regex(MONEY_FORMAT, e.moneyFormat),
+    baseCapReais: moneyText(e, e.offerings.valueRequired, e.moneyFormat),
+    targetMinReais: moneyText(e, e.offerings.minTargetRequired, e.moneyFormat),
+    additionalLotPct: wholeNumber({
+      min: 0,
+      max: MAX_ADDITIONAL_LOT_PCT,
+      required: e.offerings.lotRequired,
+      invalid: e.offerings.invalidLot,
+    }),
+    windowDays: wholeNumber({
+      min: 1,
+      max: MAX_WINDOW_DAYS,
+      required: e.offerings.windowRequired,
+      invalid: e.offerings.invalidWindow,
+    }),
+    sharePriceReais: moneyText(e, e.offerings.valuePerShareRequired, e.moneyFormat),
     category: z.enum(OFFERING_CATEGORIES, { message: e.offerings.selectCategory }),
     // The network the offering will be published on (offerings.rede, migration 0017). Only the
     // intent: until there is a publication attempt, the publish screen still lets the issuer switch,
@@ -136,12 +146,18 @@ export async function createOffering(dataInput: unknown): Promise<OfferingAction
   return { status: "success" };
 }
 
-export async function activateOffering(offeringId: string): Promise<OfferingActionState> {
+export async function activateOffering(offeringIdInput: unknown): Promise<OfferingActionState> {
   const e = (await getDictionary()).serverErrors;
   const { role, accountId } = await resolveAccount();
   if (role !== "issuer" || !accountId) {
     return { status: "error", message: e.issuersOnly.activateOfferings };
   }
+
+  const parsedId = z.string().uuid().safeParse(offeringIdInput);
+  if (!parsedId.success) {
+    return { status: "error", message: e.invalidOffering };
+  }
+  const offeringId = parsedId.data;
 
   const admin = createAdminClient();
 

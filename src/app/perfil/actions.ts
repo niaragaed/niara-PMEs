@@ -18,7 +18,9 @@ import { createClient as createServerSupabaseClient } from "@/lib/supabase/serve
 import { centsToReais, reaisToCents } from "@/lib/money";
 import { getDictionary } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { LIMITS } from "@/lib/input-limits";
 import { firstFieldErrors, investorFields, issuerFields } from "@/lib/registration-schemas";
+import { optionalText } from "@/lib/validation";
 import {
   getIssuerLogoVersion,
   ISSUER_LOGO_BUCKET,
@@ -213,9 +215,9 @@ export async function loadMyOfferingsSummary(): Promise<OfferingSummary[]> {
 function issuerUpdateSchema(e: Dictionary["serverErrors"]) {
   return z.object({
     ...issuerFields(e),
-    sector: z.string().trim(),
-    businessSummary: z.string().trim(),
-    publishCnpj: z.boolean(),
+    sector: optionalText(e, LIMITS.sector),
+    businessSummary: optionalText(e, LIMITS.businessSummary),
+    publishCnpj: z.boolean(e.invalidValue),
   });
 }
 

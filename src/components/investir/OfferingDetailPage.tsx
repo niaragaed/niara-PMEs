@@ -7,6 +7,7 @@ import { reserveInvestment, type PublicOffering, type ReserveInvestmentState } f
 import { TextField } from "@/components/perfil/FormField";
 import { SectionGlow } from "@/components/ui/SectionGlow";
 import { formatBRL } from "@/lib/format";
+import { LIMITS } from "@/lib/input-limits";
 import { useDictionary } from "@/lib/i18n/client";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
@@ -72,6 +73,7 @@ function ReserveTicket({ offeringId, onClose }: { offeringId: string; onClose: (
       <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-4">
         <TextField
           id="reservation-amount"
+          maxLength={LIMITS.money}
           label={t.fieldValue}
           value={amountReais}
           onChange={handleValueChange}

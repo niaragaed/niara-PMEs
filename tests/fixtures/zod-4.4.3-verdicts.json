@@ -89,77 +89,77 @@
      "fullName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter your full name."
    },
    {
     "path": [
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CPF — enter the 11 digits."
    },
    {
     "path": [
      "birthDate"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid date of birth."
    },
    {
     "path": [
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid phone number."
    },
    {
     "path": [
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CEP."
    },
    {
     "path": [
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the street."
    },
    {
     "path": [
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the number."
    },
    {
     "path": [
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    },
    {
     "path": [
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the neighborhood."
    },
    {
     "path": [
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the city."
    },
    {
     "path": [
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Select the state."
    }
   ]
  },
@@ -171,7 +171,7 @@
      "fullName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter your full name."
    }
   ]
  },
@@ -183,7 +183,7 @@
      "fullName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter your full name."
    }
   ]
  },
@@ -195,7 +195,7 @@
      "fullName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter your full name."
    }
   ]
  },
@@ -231,10 +231,26 @@
    "state": "SP"
   }
  },
- "investorFields: fullName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "investorFields: fullName = \"ééééééééééééééééééé... (152 chars)": {
   "accepted": true,
   "detail": {
-   "fullName": "<100000 chars>",
+   "fullName": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: fullName = \" xxxxxxxxxxxxxxxxxx... (154 chars)": {
+  "accepted": true,
+  "detail": {
+   "fullName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "taxId": "12345678901",
    "birthDate": "2000-02-29",
    "phone": "1133334444",
@@ -279,7 +295,31 @@
      "fullName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter your full name."
+   }
+  ]
+ },
+ "investorFields: fullName = \"xxxxxxxxxxxxxxxxxxx... (153 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "fullName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 150 characters."
+   }
+  ]
+ },
+ "investorFields: fullName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "fullName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 150 characters."
    }
   ]
  },
@@ -291,7 +331,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CPF — enter the 11 digits."
    }
   ]
  },
@@ -303,7 +343,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid CPF — enter the 11 digits."
    }
   ]
  },
@@ -315,7 +355,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid CPF — enter the 11 digits."
    }
   ]
  },
@@ -334,6 +374,34 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "investorFields: taxId = \"             12345678901\"": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: taxId = \"              12345678901\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "taxId"
+    ],
+    "code": "too_big",
+    "message": "Invalid CPF — enter the 11 digits."
+   }
+  ]
  },
  "investorFields: taxId = \"\"": {
   "accepted": false,
@@ -379,7 +447,7 @@
      "birthDate"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid date of birth."
    }
   ]
  },
@@ -391,7 +459,7 @@
      "birthDate"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid date of birth."
    }
   ]
  },
@@ -403,7 +471,7 @@
      "birthDate"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid date of birth."
    }
   ]
  },
@@ -527,7 +595,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -539,7 +607,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -551,7 +619,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -586,6 +654,34 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "investorFields: phone = \"          1133334444\"": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: phone = \"           1133334444\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "phone"
+    ],
+    "code": "too_big",
+    "message": "Invalid phone number."
+   }
+  ]
  },
  "investorFields: phone = \"\"": {
   "accepted": false,
@@ -631,7 +727,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -643,7 +739,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -655,7 +751,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -667,7 +763,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -686,6 +782,34 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "investorFields: cep = \"    01310100\"": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: cep = \"     01310100\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "cep"
+    ],
+    "code": "too_big",
+    "message": "Invalid CEP."
+   }
+  ]
  },
  "investorFields: cep = \"\"": {
   "accepted": false,
@@ -731,7 +855,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the street."
    }
   ]
  },
@@ -743,7 +867,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the street."
    }
   ]
  },
@@ -755,7 +879,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the street."
    }
   ]
  },
@@ -791,7 +915,7 @@
    "state": "SP"
   }
  },
- "investorFields: street = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "investorFields: street = \"ééééééééééééééééééé... (202 chars)": {
   "accepted": true,
   "detail": {
    "fullName": "Demo Person",
@@ -799,7 +923,23 @@
    "birthDate": "2000-02-29",
    "phone": "1133334444",
    "cep": "01310100",
-   "street": "<100000 chars>",
+   "street": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: street = \" xxxxxxxxxxxxxxxxxx... (204 chars)": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "number": "10",
    "complement": "",
    "district": "Centro",
@@ -839,7 +979,31 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the street."
+   }
+  ]
+ },
+ "investorFields: street = \"xxxxxxxxxxxxxxxxxxx... (203 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "street"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
+   }
+  ]
+ },
+ "investorFields: street = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "street"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
    }
   ]
  },
@@ -851,7 +1015,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the number."
    }
   ]
  },
@@ -863,7 +1027,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the number."
    }
   ]
  },
@@ -875,7 +1039,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the number."
    }
   ]
  },
@@ -911,7 +1075,7 @@
    "state": "SP"
   }
  },
- "investorFields: number = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "investorFields: number = \"éééééééééééééééééééééééééééééé\"": {
   "accepted": true,
   "detail": {
    "fullName": "Demo Person",
@@ -920,7 +1084,23 @@
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
-   "number": "<100000 chars>",
+   "number": "éééééééééééééééééééééééééééééé",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: number = \" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \"": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "complement": "",
    "district": "Centro",
    "city": "São Paulo",
@@ -959,7 +1139,31 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the number."
+   }
+  ]
+ },
+ "investorFields: number = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "number"
+    ],
+    "code": "too_big",
+    "message": "Use at most 30 characters."
+   }
+  ]
+ },
+ "investorFields: number = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "number"
+    ],
+    "code": "too_big",
+    "message": "Use at most 30 characters."
    }
   ]
  },
@@ -971,7 +1175,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    }
   ]
  },
@@ -983,7 +1187,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid value."
    }
   ]
  },
@@ -995,7 +1199,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid value."
    }
   ]
  },
@@ -1047,6 +1251,22 @@
    "state": "SP"
   }
  },
+ "investorFields: complement = \"ééééééééééééééééééé... (102 chars)": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
  "investorFields: complement = 5": {
   "accepted": false,
   "detail": [
@@ -1055,7 +1275,31 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Invalid value."
+   }
+  ]
+ },
+ "investorFields: complement = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "investorFields: complement = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -1067,7 +1311,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -1079,7 +1323,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -1091,7 +1335,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -1127,7 +1371,7 @@
    "state": "SP"
   }
  },
- "investorFields: district = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "investorFields: district = \"ééééééééééééééééééé... (102 chars)": {
   "accepted": true,
   "detail": {
    "fullName": "Demo Person",
@@ -1138,7 +1382,23 @@
    "street": "Rua A",
    "number": "10",
    "complement": "",
-   "district": "<100000 chars>",
+   "district": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields: district = \" xxxxxxxxxxxxxxxxxx... (104 chars)": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "city": "São Paulo",
    "state": "SP"
   }
@@ -1175,7 +1435,31 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the neighborhood."
+   }
+  ]
+ },
+ "investorFields: district = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "district"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "investorFields: district = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "district"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -1187,7 +1471,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the city."
    }
   ]
  },
@@ -1199,7 +1483,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the city."
    }
   ]
  },
@@ -1211,7 +1495,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the city."
    }
   ]
  },
@@ -1247,7 +1531,7 @@
    "state": "SP"
   }
  },
- "investorFields: city = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "investorFields: city = \"ééééééééééééééééééé... (102 chars)": {
   "accepted": true,
   "detail": {
    "fullName": "Demo Person",
@@ -1259,7 +1543,23 @@
    "number": "10",
    "complement": "",
    "district": "Centro",
-   "city": "<100000 chars>",
+   "city": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "state": "SP"
+  }
+ },
+ "investorFields: city = \" xxxxxxxxxxxxxxxxxx... (104 chars)": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "state": "SP"
   }
  },
@@ -1295,7 +1595,31 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the city."
+   }
+  ]
+ },
+ "investorFields: city = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "city"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "investorFields: city = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "city"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -1307,7 +1631,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Select the state."
    }
   ]
  },
@@ -1319,7 +1643,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Select the state."
    }
   ]
  },
@@ -1331,7 +1655,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Select the state."
    }
   ]
  },
@@ -1507,84 +1831,84 @@
      "legalName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the legal name."
    },
    {
     "path": [
      "tradeName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    },
    {
     "path": [
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CNPJ — enter the 14 digits."
    },
    {
     "path": [
      "annualRevenueReais"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the gross annual revenue."
    },
    {
     "path": [
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid phone number."
    },
    {
     "path": [
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CEP."
    },
    {
     "path": [
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the street."
    },
    {
     "path": [
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the number."
    },
    {
     "path": [
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    },
    {
     "path": [
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the neighborhood."
    },
    {
     "path": [
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the city."
    },
    {
     "path": [
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Select the state."
    }
   ]
  },
@@ -1596,7 +1920,7 @@
      "legalName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the legal name."
    }
   ]
  },
@@ -1608,7 +1932,7 @@
      "legalName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the legal name."
    }
   ]
  },
@@ -1620,7 +1944,7 @@
      "legalName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the legal name."
    }
   ]
  },
@@ -1658,10 +1982,27 @@
    "state": "SP"
   }
  },
- "issuerFields: legalName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "issuerFields: legalName = \"ééééééééééééééééééé... (202 chars)": {
   "accepted": true,
   "detail": {
-   "legalName": "<100000 chars>",
+   "legalName": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: legalName = \" xxxxxxxxxxxxxxxxxx... (204 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "tradeName": "",
    "taxId": "12345678000190",
    "annualRevenueReais": "1.000.000,00",
@@ -1707,7 +2048,31 @@
      "legalName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the legal name."
+   }
+  ]
+ },
+ "issuerFields: legalName = \"xxxxxxxxxxxxxxxxxxx... (203 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "legalName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
+   }
+  ]
+ },
+ "issuerFields: legalName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "legalName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
    }
   ]
  },
@@ -1719,7 +2084,7 @@
      "tradeName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    }
   ]
  },
@@ -1731,7 +2096,7 @@
      "tradeName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid value."
    }
   ]
  },
@@ -1743,7 +2108,7 @@
      "tradeName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid value."
    }
   ]
  },
@@ -1798,6 +2163,23 @@
    "state": "SP"
   }
  },
+ "issuerFields: tradeName = \"ééééééééééééééééééé... (152 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
  "issuerFields: tradeName = 5": {
   "accepted": false,
   "detail": [
@@ -1806,7 +2188,31 @@
      "tradeName"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Invalid value."
+   }
+  ]
+ },
+ "issuerFields: tradeName = \"xxxxxxxxxxxxxxxxxxx... (153 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "tradeName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 150 characters."
+   }
+  ]
+ },
+ "issuerFields: tradeName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "tradeName"
+    ],
+    "code": "too_big",
+    "message": "Use at most 150 characters."
    }
   ]
  },
@@ -1818,7 +2224,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CNPJ — enter the 14 digits."
    }
   ]
  },
@@ -1830,7 +2236,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid CNPJ — enter the 14 digits."
    }
   ]
  },
@@ -1842,7 +2248,7 @@
      "taxId"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid CNPJ — enter the 14 digits."
    }
   ]
  },
@@ -1862,6 +2268,35 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "issuerFields: taxId = \"          12345678000190\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: taxId = \"           12345678000190\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "taxId"
+    ],
+    "code": "too_big",
+    "message": "Invalid CNPJ — enter the 14 digits."
+   }
+  ]
  },
  "issuerFields: taxId = \"\"": {
   "accepted": false,
@@ -1907,7 +2342,7 @@
      "annualRevenueReais"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the gross annual revenue."
    }
   ]
  },
@@ -1919,7 +2354,7 @@
      "annualRevenueReais"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the gross annual revenue."
    }
   ]
  },
@@ -1931,7 +2366,7 @@
      "annualRevenueReais"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the gross annual revenue."
    }
   ]
  },
@@ -2010,6 +2445,40 @@
    "tradeName": "",
    "taxId": "12345678000190",
    "annualRevenueReais": "10,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: annualRevenueReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "9.999.999.999,99",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: annualRevenueReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "9999999999999999",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2150,7 +2619,31 @@
      "annualRevenueReais"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the gross annual revenue."
+   }
+  ]
+ },
+ "issuerFields: annualRevenueReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_big",
+    "message": "Use at most 16 characters."
+   }
+  ]
+ },
+ "issuerFields: annualRevenueReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_big",
+    "message": "Use at most 16 characters."
    }
   ]
  },
@@ -2162,7 +2655,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -2174,7 +2667,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -2186,7 +2679,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -2223,6 +2716,35 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "issuerFields: phone = \"          1133334444\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: phone = \"           1133334444\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "phone"
+    ],
+    "code": "too_big",
+    "message": "Invalid phone number."
+   }
+  ]
  },
  "issuerFields: phone = \"\"": {
   "accepted": false,
@@ -2268,7 +2790,7 @@
      "phone"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Invalid phone number."
    }
   ]
  },
@@ -2280,7 +2802,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -2292,7 +2814,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -2304,7 +2826,7 @@
      "cep"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid CEP."
    }
   ]
  },
@@ -2324,6 +2846,35 @@
    "city": "São Paulo",
    "state": "SP"
   }
+ },
+ "issuerFields: cep = \"    01310100\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: cep = \"     01310100\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "cep"
+    ],
+    "code": "too_big",
+    "message": "Invalid CEP."
+   }
+  ]
  },
  "issuerFields: cep = \"\"": {
   "accepted": false,
@@ -2369,7 +2920,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the street."
    }
   ]
  },
@@ -2381,7 +2932,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the street."
    }
   ]
  },
@@ -2393,7 +2944,7 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the street."
    }
   ]
  },
@@ -2431,7 +2982,7 @@
    "state": "SP"
   }
  },
- "issuerFields: street = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "issuerFields: street = \"ééééééééééééééééééé... (202 chars)": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
@@ -2440,7 +2991,24 @@
    "annualRevenueReais": "1.000.000,00",
    "phone": "1133334444",
    "cep": "01310100",
-   "street": "<100000 chars>",
+   "street": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: street = \" xxxxxxxxxxxxxxxxxx... (204 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "number": "10",
    "complement": "",
    "district": "Centro",
@@ -2480,7 +3048,31 @@
      "street"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the street."
+   }
+  ]
+ },
+ "issuerFields: street = \"xxxxxxxxxxxxxxxxxxx... (203 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "street"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
+   }
+  ]
+ },
+ "issuerFields: street = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "street"
+    ],
+    "code": "too_big",
+    "message": "Use at most 200 characters."
    }
   ]
  },
@@ -2492,7 +3084,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the number."
    }
   ]
  },
@@ -2504,7 +3096,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the number."
    }
   ]
  },
@@ -2516,7 +3108,7 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the number."
    }
   ]
  },
@@ -2554,7 +3146,7 @@
    "state": "SP"
   }
  },
- "issuerFields: number = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "issuerFields: number = \"éééééééééééééééééééééééééééééé\"": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
@@ -2564,7 +3156,24 @@
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
-   "number": "<100000 chars>",
+   "number": "éééééééééééééééééééééééééééééé",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: number = \" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "complement": "",
    "district": "Centro",
    "city": "São Paulo",
@@ -2603,7 +3212,31 @@
      "number"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the number."
+   }
+  ]
+ },
+ "issuerFields: number = \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "number"
+    ],
+    "code": "too_big",
+    "message": "Use at most 30 characters."
+   }
+  ]
+ },
+ "issuerFields: number = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "number"
+    ],
+    "code": "too_big",
+    "message": "Use at most 30 characters."
    }
   ]
  },
@@ -2615,7 +3248,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Invalid value."
    }
   ]
  },
@@ -2627,7 +3260,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Invalid value."
    }
   ]
  },
@@ -2639,7 +3272,7 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Invalid value."
    }
   ]
  },
@@ -2694,6 +3327,23 @@
    "state": "SP"
   }
  },
+ "issuerFields: complement = \"ééééééééééééééééééé... (102 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
  "issuerFields: complement = 5": {
   "accepted": false,
   "detail": [
@@ -2702,7 +3352,31 @@
      "complement"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Invalid value."
+   }
+  ]
+ },
+ "issuerFields: complement = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "issuerFields: complement = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -2714,7 +3388,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -2726,7 +3400,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -2738,7 +3412,7 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the neighborhood."
    }
   ]
  },
@@ -2776,7 +3450,7 @@
    "state": "SP"
   }
  },
- "issuerFields: district = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "issuerFields: district = \"ééééééééééééééééééé... (102 chars)": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
@@ -2788,7 +3462,24 @@
    "street": "Rua A",
    "number": "10",
    "complement": "",
-   "district": "<100000 chars>",
+   "district": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields: district = \" xxxxxxxxxxxxxxxxxx... (104 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "city": "São Paulo",
    "state": "SP"
   }
@@ -2825,7 +3516,31 @@
      "district"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the neighborhood."
+   }
+  ]
+ },
+ "issuerFields: district = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "district"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "issuerFields: district = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "district"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -2837,7 +3552,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Enter the city."
    }
   ]
  },
@@ -2849,7 +3564,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Enter the city."
    }
   ]
  },
@@ -2861,7 +3576,7 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Enter the city."
    }
   ]
  },
@@ -2899,7 +3614,7 @@
    "state": "SP"
   }
  },
- "issuerFields: city = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "issuerFields: city = \"ééééééééééééééééééé... (102 chars)": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
@@ -2912,7 +3627,24 @@
    "number": "10",
    "complement": "",
    "district": "Centro",
-   "city": "<100000 chars>",
+   "city": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "state": "SP"
+  }
+ },
+ "issuerFields: city = \" xxxxxxxxxxxxxxxxxx... (104 chars)": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1.000.000,00",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "state": "SP"
   }
  },
@@ -2948,7 +3680,31 @@
      "city"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received number"
+    "message": "Enter the city."
+   }
+  ]
+ },
+ "issuerFields: city = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "city"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
+   }
+  ]
+ },
+ "issuerFields: city = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "city"
+    ],
+    "code": "too_big",
+    "message": "Use at most 100 characters."
    }
   ]
  },
@@ -2960,7 +3716,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received undefined"
+    "message": "Select the state."
    }
   ]
  },
@@ -2972,7 +3728,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received null"
+    "message": "Select the state."
    }
   ]
  },
@@ -2984,7 +3740,7 @@
      "state"
     ],
     "code": "invalid_type",
-    "message": "Invalid input: expected string, received object"
+    "message": "Select the state."
    }
   ]
  },
@@ -3317,21 +4073,21 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "legalName": "Invalid input: expected string, received undefined",
-     "tradeName": "Invalid input: expected string, received undefined",
-     "taxId": "Invalid input: expected string, received undefined",
-     "annualRevenueReais": "Invalid input: expected string, received undefined",
-     "phone": "Invalid input: expected string, received undefined",
-     "cep": "Invalid input: expected string, received undefined",
-     "street": "Invalid input: expected string, received undefined",
-     "number": "Invalid input: expected string, received undefined",
-     "complement": "Invalid input: expected string, received undefined",
-     "district": "Invalid input: expected string, received undefined",
-     "city": "Invalid input: expected string, received undefined",
-     "state": "Invalid input: expected string, received undefined",
-     "sector": "Invalid input: expected string, received undefined",
-     "businessSummary": "Invalid input: expected string, received undefined",
-     "publishCnpj": "Invalid input: expected boolean, received undefined"
+     "legalName": "Enter the legal name.",
+     "tradeName": "Invalid value.",
+     "taxId": "Invalid CNPJ — enter the 14 digits.",
+     "annualRevenueReais": "Enter the gross annual revenue.",
+     "phone": "Invalid phone number.",
+     "cep": "Invalid CEP.",
+     "street": "Enter the street.",
+     "number": "Enter the number.",
+     "complement": "Invalid value.",
+     "district": "Enter the neighborhood.",
+     "city": "Enter the city.",
+     "state": "Select the state.",
+     "sector": "Invalid value.",
+     "businessSummary": "Invalid value.",
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3344,7 +4100,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sector": "Invalid input: expected string, received undefined"
+     "sector": "Invalid value."
     }
    },
    "writes": []
@@ -3357,7 +4113,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sector": "Invalid input: expected string, received null"
+     "sector": "Invalid value."
     }
    },
    "writes": []
@@ -3370,7 +4126,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sector": "Invalid input: expected string, received object"
+     "sector": "Invalid value."
     }
    },
    "writes": []
@@ -3469,6 +4225,37 @@
    ]
   }
  },
+ "updateProfile (issuer): sector = \"ééééééééééééééééééé... (102 chars)": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "issuers",
+     "op": "update",
+     "values": {
+      "legal_name": "Demo Ltda",
+      "trade_name": null,
+      "tax_id": "12345678000190",
+      "annual_revenue_cents": "100000000",
+      "sector": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "business_summary": "Bakery",
+      "publish_cnpj": true,
+      "phone": "1133334444",
+      "addr_cep": "01310100",
+      "addr_street": "Rua A",
+      "addr_number": "10",
+      "addr_complement": null,
+      "addr_neighborhood": "Centro",
+      "addr_city": "São Paulo",
+      "addr_state": "SP"
+     }
+    }
+   ]
+  }
+ },
  "updateProfile (issuer): sector = 5": {
   "accepted": false,
   "detail": {
@@ -3476,7 +4263,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sector": "Invalid input: expected string, received number"
+     "sector": "Invalid value."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (issuer): sector = \"xxxxxxxxxxxxxxxxxxx... (103 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "sector": "Use at most 100 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (issuer): sector = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "sector": "Use at most 100 characters."
     }
    },
    "writes": []
@@ -3489,7 +4302,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "businessSummary": "Invalid input: expected string, received undefined"
+     "businessSummary": "Invalid value."
     }
    },
    "writes": []
@@ -3502,7 +4315,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "businessSummary": "Invalid input: expected string, received null"
+     "businessSummary": "Invalid value."
     }
    },
    "writes": []
@@ -3515,13 +4328,13 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "businessSummary": "Invalid input: expected string, received object"
+     "businessSummary": "Invalid value."
     }
    },
    "writes": []
   }
  },
- "updateProfile (issuer): businessSummary = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "updateProfile (issuer): businessSummary = \"\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -3537,7 +4350,100 @@
       "tax_id": "12345678000190",
       "annual_revenue_cents": "100000000",
       "sector": "Food",
-      "business_summary": "<100000 chars>",
+      "business_summary": null,
+      "publish_cnpj": true,
+      "phone": "1133334444",
+      "addr_cep": "01310100",
+      "addr_street": "Rua A",
+      "addr_number": "10",
+      "addr_complement": null,
+      "addr_neighborhood": "Centro",
+      "addr_city": "São Paulo",
+      "addr_state": "SP"
+     }
+    }
+   ]
+  }
+ },
+ "updateProfile (issuer): businessSummary = \"   \"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "issuers",
+     "op": "update",
+     "values": {
+      "legal_name": "Demo Ltda",
+      "trade_name": null,
+      "tax_id": "12345678000190",
+      "annual_revenue_cents": "100000000",
+      "sector": "Food",
+      "business_summary": null,
+      "publish_cnpj": true,
+      "phone": "1133334444",
+      "addr_cep": "01310100",
+      "addr_street": "Rua A",
+      "addr_number": "10",
+      "addr_complement": null,
+      "addr_neighborhood": "Centro",
+      "addr_city": "São Paulo",
+      "addr_state": "SP"
+     }
+    }
+   ]
+  }
+ },
+ "updateProfile (issuer): businessSummary = \"text\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "issuers",
+     "op": "update",
+     "values": {
+      "legal_name": "Demo Ltda",
+      "trade_name": null,
+      "tax_id": "12345678000190",
+      "annual_revenue_cents": "100000000",
+      "sector": "Food",
+      "business_summary": "text",
+      "publish_cnpj": true,
+      "phone": "1133334444",
+      "addr_cep": "01310100",
+      "addr_street": "Rua A",
+      "addr_number": "10",
+      "addr_complement": null,
+      "addr_neighborhood": "Centro",
+      "addr_city": "São Paulo",
+      "addr_state": "SP"
+     }
+    }
+   ]
+  }
+ },
+ "updateProfile (issuer): businessSummary = \"ééééééééééééééééééé... (2002 chars)": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "issuers",
+     "op": "update",
+     "values": {
+      "legal_name": "Demo Ltda",
+      "trade_name": null,
+      "tax_id": "12345678000190",
+      "annual_revenue_cents": "100000000",
+      "sector": "Food",
+      "business_summary": "<2000 chars>",
       "publish_cnpj": true,
       "phone": "1133334444",
       "addr_cep": "01310100",
@@ -3559,7 +4465,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "businessSummary": "Invalid input: expected string, received number"
+     "businessSummary": "Invalid value."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (issuer): businessSummary = \"xxxxxxxxxxxxxxxxxxx... (2003 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "businessSummary": "Use at most 2000 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (issuer): businessSummary = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "businessSummary": "Use at most 2000 characters."
     }
    },
    "writes": []
@@ -3572,7 +4504,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received undefined"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3585,7 +4517,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received null"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3598,7 +4530,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received object"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3642,7 +4574,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received string"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3655,7 +4587,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received number"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3668,7 +4600,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "publishCnpj": "Invalid input: expected boolean, received string"
+     "publishCnpj": "Invalid value."
     }
    },
    "writes": []
@@ -3681,7 +4613,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "annualRevenueReais": "Invalid input: expected string, received undefined"
+     "annualRevenueReais": "Enter the gross annual revenue."
     }
    },
    "writes": []
@@ -3694,7 +4626,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "annualRevenueReais": "Invalid input: expected string, received null"
+     "annualRevenueReais": "Enter the gross annual revenue."
     }
    },
    "writes": []
@@ -3707,7 +4639,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "annualRevenueReais": "Invalid input: expected string, received object"
+     "annualRevenueReais": "Enter the gross annual revenue."
     }
    },
    "writes": []
@@ -3842,17 +4774,17 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "fullName": "Invalid input: expected string, received undefined",
-     "taxId": "Invalid input: expected string, received undefined",
-     "birthDate": "Invalid input: expected string, received undefined",
-     "phone": "Invalid input: expected string, received undefined",
-     "cep": "Invalid input: expected string, received undefined",
-     "street": "Invalid input: expected string, received undefined",
-     "number": "Invalid input: expected string, received undefined",
-     "complement": "Invalid input: expected string, received undefined",
-     "district": "Invalid input: expected string, received undefined",
-     "city": "Invalid input: expected string, received undefined",
-     "state": "Invalid input: expected string, received undefined"
+     "fullName": "Enter your full name.",
+     "taxId": "Invalid CPF — enter the 11 digits.",
+     "birthDate": "Invalid date of birth.",
+     "phone": "Invalid phone number.",
+     "cep": "Invalid CEP.",
+     "street": "Enter the street.",
+     "number": "Enter the number.",
+     "complement": "Invalid value.",
+     "district": "Enter the neighborhood.",
+     "city": "Enter the city.",
+     "state": "Select the state."
     }
    },
    "writes": []
@@ -3865,7 +4797,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "fullName": "Invalid input: expected string, received undefined"
+     "fullName": "Enter your full name."
     }
    },
    "writes": []
@@ -3878,7 +4810,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "fullName": "Invalid input: expected string, received null"
+     "fullName": "Enter your full name."
     }
    },
    "writes": []
@@ -3891,7 +4823,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "fullName": "Invalid input: expected string, received object"
+     "fullName": "Enter your full name."
     }
    },
    "writes": []
@@ -3951,7 +4883,7 @@
    ]
   }
  },
- "updateProfile (investor): fullName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+ "updateProfile (investor): fullName = \"ééééééééééééééééééé... (152 chars)": {
   "accepted": true,
   "detail": {
    "result": {
@@ -3962,7 +4894,34 @@
      "table": "investors",
      "op": "update",
      "values": {
-      "full_name": "<100000 chars>",
+      "full_name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "tax_id": "12345678901",
+      "birth_date": "2000-02-29",
+      "phone": "1133334444",
+      "addr_cep": "01310100",
+      "addr_street": "Rua A",
+      "addr_number": "10",
+      "addr_complement": null,
+      "addr_neighborhood": "Centro",
+      "addr_city": "São Paulo",
+      "addr_state": "SP"
+     }
+    }
+   ]
+  }
+ },
+ "updateProfile (investor): fullName = \" xxxxxxxxxxxxxxxxxx... (154 chars)": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "investors",
+     "op": "update",
+     "values": {
+      "full_name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "tax_id": "12345678901",
       "birth_date": "2000-02-29",
       "phone": "1133334444",
@@ -4011,7 +4970,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "fullName": "Invalid input: expected string, received number"
+     "fullName": "Enter your full name."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (investor): fullName = \"xxxxxxxxxxxxxxxxxxx... (153 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "fullName": "Use at most 150 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "updateProfile (investor): fullName = \"xxxxxxxxxxxxxxxxxxx... (100002 chars)": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "fullName": "Use at most 150 characters."
     }
    },
    "writes": []
@@ -4133,11 +5118,11 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Invalid input: expected string, received undefined",
-     "targetMinReais": "Invalid input: expected string, received undefined",
-     "additionalLotPct": "Invalid input: expected number, received NaN",
-     "windowDays": "Invalid input: expected number, received NaN",
-     "sharePriceReais": "Invalid input: expected string, received undefined",
+     "baseCapReais": "Enter the offering value.",
+     "targetMinReais": "Enter the minimum target.",
+     "additionalLotPct": "Enter the additional lot (0 if there is none).",
+     "windowDays": "Enter the fundraising period, in days.",
+     "sharePriceReais": "Enter the value per share.",
      "category": "Select a category.",
      "network": "Select the publication network."
     }
@@ -4152,7 +5137,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Invalid input: expected string, received undefined"
+     "baseCapReais": "Enter the offering value."
     }
    },
    "writes": []
@@ -4165,7 +5150,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Invalid input: expected string, received null"
+     "baseCapReais": "Enter the offering value."
     }
    },
    "writes": []
@@ -4178,7 +5163,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Invalid input: expected string, received object"
+     "baseCapReais": "Enter the offering value."
     }
    },
    "writes": []
@@ -4319,6 +5304,60 @@
    ]
   }
  },
+ "createOffering: baseCapReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "999999999999",
+      "hard_cap_cents": "1249999999998",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering: baseCapReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "999999999999999900",
+      "hard_cap_cents": "1249999999999999875",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
  "createOffering: baseCapReais = \"\"": {
   "accepted": false,
   "detail": {
@@ -4443,7 +5482,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Invalid input: expected string, received number"
+     "baseCapReais": "Enter the offering value."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: baseCapReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "baseCapReais": "Use at most 16 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: baseCapReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "baseCapReais": "Use at most 16 characters."
     }
    },
    "writes": []
@@ -4456,7 +5521,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Invalid input: expected string, received undefined"
+     "targetMinReais": "Enter the minimum target."
     }
    },
    "writes": []
@@ -4469,7 +5534,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Invalid input: expected string, received null"
+     "targetMinReais": "Enter the minimum target."
     }
    },
    "writes": []
@@ -4482,7 +5547,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Invalid input: expected string, received object"
+     "targetMinReais": "Enter the minimum target."
     }
    },
    "writes": []
@@ -4623,6 +5688,60 @@
    ]
   }
  },
+ "createOffering: targetMinReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "999999999999",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering: targetMinReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "999999999999999900",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
  "createOffering: targetMinReais = \"\"": {
   "accepted": false,
   "detail": {
@@ -4747,7 +5866,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Invalid input: expected string, received number"
+     "targetMinReais": "Enter the minimum target."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: targetMinReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "targetMinReais": "Use at most 16 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: targetMinReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "targetMinReais": "Use at most 16 characters."
     }
    },
    "writes": []
@@ -4760,7 +5905,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Invalid input: expected string, received undefined"
+     "sharePriceReais": "Enter the value per share."
     }
    },
    "writes": []
@@ -4773,7 +5918,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Invalid input: expected string, received null"
+     "sharePriceReais": "Enter the value per share."
     }
    },
    "writes": []
@@ -4786,7 +5931,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Invalid input: expected string, received object"
+     "sharePriceReais": "Enter the value per share."
     }
    },
    "writes": []
@@ -4927,6 +6072,60 @@
    ]
   }
  },
+ "createOffering: sharePriceReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "999999999999",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering: sharePriceReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "999999999999999900",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
  "createOffering: sharePriceReais = \"\"": {
   "accepted": false,
   "detail": {
@@ -5051,7 +6250,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Invalid input: expected string, received number"
+     "sharePriceReais": "Enter the value per share."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: sharePriceReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "sharePriceReais": "Use at most 16 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: sharePriceReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "sharePriceReais": "Use at most 16 characters."
     }
    },
    "writes": []
@@ -5064,7 +6289,20 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received NaN"
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: additionalLotPct = null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
     }
    },
    "writes": []
@@ -5077,7 +6315,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received NaN"
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
     }
    },
    "writes": []
@@ -5272,7 +6510,7 @@
    ]
   }
  },
- "createOffering: additionalLotPct = null": {
+ "createOffering: additionalLotPct = \" 25 \"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5287,7 +6525,34 @@
       "status": "draft",
       "target_min_cents": "50000000",
       "base_cap_cents": "100000000",
-      "hard_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering: additionalLotPct = \"0000000025\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
       "share_price_cents": "1000",
       "category": "pmes",
       "rede": "sepolia",
@@ -5300,84 +6565,68 @@
   }
  },
  "createOffering: additionalLotPct = \"\"": {
-  "accepted": true,
+  "accepted": false,
   "detail": {
    "result": {
-    "status": "success"
-   },
-   "writes": [
-    {
-     "table": "offerings",
-     "op": "insert",
-     "values": {
-      "issuer_id": "22222222-2222-4222-8222-222222222222",
-      "status": "draft",
-      "target_min_cents": "50000000",
-      "base_cap_cents": "100000000",
-      "hard_cap_cents": "100000000",
-      "share_price_cents": "1000",
-      "category": "pmes",
-      "rede": "sepolia",
-      "opens_at": "<date>",
-      "closes_at": "<date>",
-      "is_demo": false
-     }
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
     }
-   ]
+   },
+   "writes": []
+  }
+ },
+ "createOffering: additionalLotPct = \"   \"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
+    }
+   },
+   "writes": []
   }
  },
  "createOffering: additionalLotPct = []": {
-  "accepted": true,
+  "accepted": false,
   "detail": {
    "result": {
-    "status": "success"
-   },
-   "writes": [
-    {
-     "table": "offerings",
-     "op": "insert",
-     "values": {
-      "issuer_id": "22222222-2222-4222-8222-222222222222",
-      "status": "draft",
-      "target_min_cents": "50000000",
-      "base_cap_cents": "100000000",
-      "hard_cap_cents": "100000000",
-      "share_price_cents": "1000",
-      "category": "pmes",
-      "rede": "sepolia",
-      "opens_at": "<date>",
-      "closes_at": "<date>",
-      "is_demo": false
-     }
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
     }
-   ]
+   },
+   "writes": []
   }
  },
  "createOffering: additionalLotPct = true": {
-  "accepted": true,
+  "accepted": false,
   "detail": {
    "result": {
-    "status": "success"
-   },
-   "writes": [
-    {
-     "table": "offerings",
-     "op": "insert",
-     "values": {
-      "issuer_id": "22222222-2222-4222-8222-222222222222",
-      "status": "draft",
-      "target_min_cents": "50000000",
-      "base_cap_cents": "100000000",
-      "hard_cap_cents": "101000000",
-      "share_price_cents": "1000",
-      "category": "pmes",
-      "rede": "sepolia",
-      "opens_at": "<date>",
-      "closes_at": "<date>",
-      "is_demo": false
-     }
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "Enter the additional lot (0 if there is none)."
     }
-   ]
+   },
+   "writes": []
+  }
+ },
+ "createOffering: additionalLotPct = \"00000000025\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
+    }
+   },
+   "writes": []
   }
  },
  "createOffering: additionalLotPct = -1": {
@@ -5387,7 +6636,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Too small: expected number to be >=0"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5400,7 +6649,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Too big: expected number to be <=25"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5413,7 +6662,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected int, received number"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5426,7 +6675,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received NaN"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5439,7 +6688,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received NaN"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5452,7 +6701,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received NaN"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5465,7 +6714,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "additionalLotPct": "Invalid input: expected number, received number"
+     "additionalLotPct": "The additional lot must be a whole number from 0 to 25."
     }
    },
    "writes": []
@@ -5478,7 +6727,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Invalid input: expected number, received NaN"
+     "windowDays": "Enter the fundraising period, in days."
     }
    },
    "writes": []
@@ -5491,7 +6740,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Too small: expected number to be >=1"
+     "windowDays": "Enter the fundraising period, in days."
     }
    },
    "writes": []
@@ -5504,7 +6753,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Invalid input: expected number, received NaN"
+     "windowDays": "Enter the fundraising period, in days."
     }
    },
    "writes": []
@@ -5591,7 +6840,7 @@
    ]
   }
  },
- "createOffering: windowDays = true": {
+ "createOffering: windowDays = \"180\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5618,6 +6867,45 @@
    ]
   }
  },
+ "createOffering: windowDays = true": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "windowDays": "Enter the fundraising period, in days."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: windowDays = \"   \"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "windowDays": "Enter the fundraising period, in days."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering: windowDays = \"181\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "windowDays": "The period must be a whole number from 1 to 180 days."
+    }
+   },
+   "writes": []
+  }
+ },
  "createOffering: windowDays = 0": {
   "accepted": false,
   "detail": {
@@ -5625,7 +6913,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Too small: expected number to be >=1"
+     "windowDays": "The period must be a whole number from 1 to 180 days."
     }
    },
    "writes": []
@@ -5638,7 +6926,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Too big: expected number to be <=180"
+     "windowDays": "The period must be a whole number from 1 to 180 days."
     }
    },
    "writes": []
@@ -5651,7 +6939,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Invalid input: expected int, received number"
+     "windowDays": "The period must be a whole number from 1 to 180 days."
     }
    },
    "writes": []
@@ -5664,7 +6952,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Too small: expected number to be >=1"
+     "windowDays": "Enter the fundraising period, in days."
     }
    },
    "writes": []
@@ -5677,7 +6965,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Invalid input: expected number, received NaN"
+     "windowDays": "The period must be a whole number from 1 to 180 days."
     }
    },
    "writes": []
@@ -5690,7 +6978,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "windowDays": "Too small: expected number to be >=1"
+     "windowDays": "Enter the fundraising period, in days."
     }
    },
    "writes": []
@@ -6089,8 +7377,8 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "offeringId": "Invalid input: expected string, received undefined",
-     "amountReais": "Invalid input: expected string, received undefined"
+     "offeringId": "Invalid offering.",
+     "amountReais": "Enter the investment amount."
     }
    },
    "writes": []
@@ -6103,7 +7391,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "offeringId": "Invalid input: expected string, received undefined"
+     "offeringId": "Invalid offering."
     }
    },
    "writes": []
@@ -6116,7 +7404,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "offeringId": "Invalid input: expected string, received null"
+     "offeringId": "Invalid offering."
     }
    },
    "writes": []
@@ -6129,7 +7417,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "offeringId": "Invalid input: expected string, received object"
+     "offeringId": "Invalid offering."
     }
    },
    "writes": []
@@ -6248,7 +7536,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "offeringId": "Invalid input: expected string, received number"
+     "offeringId": "Invalid offering."
     }
    },
    "writes": []
@@ -6339,7 +7627,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Invalid input: expected string, received undefined"
+     "amountReais": "Enter the investment amount."
     }
    },
    "writes": []
@@ -6352,7 +7640,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Invalid input: expected string, received null"
+     "amountReais": "Enter the investment amount."
     }
    },
    "writes": []
@@ -6365,7 +7653,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Invalid input: expected string, received object"
+     "amountReais": "Enter the investment amount."
     }
    },
    "writes": []
@@ -6465,6 +7753,46 @@
       "offering_id": "3c3d3e3f-3333-4333-8333-333333333333",
       "investor_id": "22222222-2222-4222-8222-222222222222",
       "amount_cents": "1000",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "reserveInvestment: amountReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "investments",
+     "op": "insert",
+     "values": {
+      "offering_id": "3c3d3e3f-3333-4333-8333-333333333333",
+      "investor_id": "22222222-2222-4222-8222-222222222222",
+      "amount_cents": "999999999999",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "reserveInvestment: amountReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "investments",
+     "op": "insert",
+     "values": {
+      "offering_id": "3c3d3e3f-3333-4333-8333-333333333333",
+      "investor_id": "22222222-2222-4222-8222-222222222222",
+      "amount_cents": "999999999999999900",
       "is_demo": false
      }
     }
@@ -6595,7 +7923,33 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Invalid input: expected string, received number"
+     "amountReais": "Enter the investment amount."
+    }
+   },
+   "writes": []
+  }
+ },
+ "reserveInvestment: amountReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "amountReais": "Use at most 16 characters."
+    }
+   },
+   "writes": []
+  }
+ },
+ "reserveInvestment: amountReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Fix the highlighted fields.",
+    "fieldErrors": {
+     "amountReais": "Use at most 16 characters."
     }
    },
    "writes": []
@@ -7007,7 +8361,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7017,7 +8371,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7027,12 +8381,12 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
  },
- "registerAttempt: deadlineUnixSeconds = 1": {
+ "registerAttempt: deadlineUnixSeconds = 1800000001": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7055,7 +8409,7 @@
    ]
   }
  },
- "registerAttempt: deadlineUnixSeconds = 1900000000": {
+ "registerAttempt: deadlineUnixSeconds = 1815552000": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7083,7 +8437,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7093,7 +8447,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7103,7 +8457,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7113,7 +8467,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7123,7 +8477,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7133,7 +8487,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7143,7 +8497,77 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 1": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 1800000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 1815552001": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 1800000000.5": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 1900000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 9000000000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttempt: deadlineUnixSeconds = 9007199254740991": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7616,7 +9040,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7626,7 +9050,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7636,12 +9060,12 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
  },
- "registerAttemptSolana: deadlineUnixSeconds = 1": {
+ "registerAttemptSolana: deadlineUnixSeconds = 1800000001": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7666,7 +9090,7 @@
    ]
   }
  },
- "registerAttemptSolana: deadlineUnixSeconds = 1900000000": {
+ "registerAttemptSolana: deadlineUnixSeconds = 1815552000": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7696,7 +9120,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7706,7 +9130,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7716,7 +9140,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7726,7 +9150,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7736,7 +9160,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7746,7 +9170,7 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -7756,7 +9180,77 @@
   "detail": {
    "result": {
     "status": "error",
-    "message": "Invalid data to record the publication."
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 1": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 1800000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 1815552001": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 1800000000.5": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 1900000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 9000000000000": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
+   },
+   "writes": []
+  }
+ },
+ "registerAttemptSolana: deadlineUnixSeconds = 9007199254740991": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering deadline: it must be in the future, at most 180 days from now."
    },
    "writes": []
   }
@@ -8611,6 +10105,166 @@
    "result": {
     "status": "error",
     "message": "Invalid investment."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"3c3d3e3f-3333-4333-8333-333333333333\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Only draft offerings can be activated."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"3C3D3E3F-3333-4333-8333-333333333333\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Offering not found."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"00000000-0000-0000-0000-000000000000\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Offering not found."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"ffffffff-ffff-ffff-ffff-ffffffffffff\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Offering not found."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: undefined": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: {}": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"abc\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: 7": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \" 3c3d3e3f-3333-4333-8333-333333333333\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"3c3d3e3f333343338333333333333333\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"3c3d3e3f-3333-4333-8333-3333333333330\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"33333333-3333-9333-8333-333333333333\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"33333333-3333-4333-1333-333333333333\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
+   },
+   "writes": []
+  }
+ },
+ "activateOffering: \"3c3d3e3f-3333-4333-8333-333333333333\\n\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Invalid offering."
    },
    "writes": []
   }

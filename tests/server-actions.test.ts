@@ -37,7 +37,7 @@ const file = () => {
   data.set("file", new File(["x"], "logo.png", { type: "image/png" }));
   return data;
 };
-const attempt = { offeringId: OFFERING_ID, deadlineUnixSeconds: 1_900_000_000 };
+const attempt = { offeringId: OFFERING_ID, deadlineUnixSeconds: Math.floor(Date.now() / 1000) + 86_400 };
 const evmAttempt = { ...attempt, txHash: `0x${"ab".repeat(32)}` };
 const solanaAttempt = { ...attempt, signature: "5".repeat(88), lastValidBlockHeight: 1 };
 const newOffering = { baseCapReais: "100,00", targetMinReais: "50,00", additionalLotPct: 0, windowDays: 30, sharePriceReais: "10,00", category: "pmes", network: "sepolia" };

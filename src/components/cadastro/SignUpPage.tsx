@@ -7,6 +7,7 @@ import { createAccount, type CreateAccountState } from "@/app/cadastro/actions";
 import { VideoCover } from "@/components/entrar/VideoCover";
 import { ReadField, SelectField, TextField } from "@/components/perfil/FormField";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { isPasswordTooLong, LIMITS } from "@/lib/input-limits";
 import {
   isValidCEP,
   isValidBirthDate,
@@ -143,6 +144,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
     const nextErrors: AccountErrors = {};
     if (!isValidEmail(accountEmail)) nextErrors.email = dict.signIn.errors.invalidEmail;
     if (accountPassword.length < 6) nextErrors.password = dict.signIn.errors.shortPassword;
+    else if (isPasswordTooLong(accountPassword)) nextErrors.password = dict.signIn.errors.longPassword;
     setAccountErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -259,6 +261,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
               <form onSubmit={handleCreateAccount} noValidate className="mt-8 flex flex-col gap-3">
                 <TextField
                   id="signup-account-email"
+                  maxLength={LIMITS.email}
                   label={t.account.email.label}
                   type="email"
                   value={accountEmail}
@@ -269,6 +272,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                 />
                 <TextField
                   id="signup-account-password"
+                  maxLength={LIMITS.passwordBytes}
                   label={t.account.password.label}
                   type="password"
                   value={accountPassword}
@@ -381,6 +385,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   {personType === "pf" ? (
                     <TextField
                       id="signup-name"
+                      maxLength={LIMITS.fullName}
                       label={t.fields.fullName}
                       value={draft.fullName}
                       onChange={handleFieldChange("fullName")}
@@ -391,6 +396,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                     <>
                       <TextField
                         id="signup-legal-name"
+                        maxLength={LIMITS.legalName}
                         label={t.fields.legalName}
                         value={draft.legalName}
                         onChange={handleFieldChange("legalName")}
@@ -398,6 +404,8 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                       />
                       <TextField
                         id="signup-trade-name"
+                        maxLength={LIMITS.tradeName}
+                        error={errors.tradeName}
                         label={t.fields.tradeName}
                         value={draft.tradeName}
                         onChange={handleFieldChange("tradeName")}
@@ -406,6 +414,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   )}
                   <TextField
                     id="signup-document"
+                    maxLength={LIMITS.taxId}
                     label={documentLabel}
                     value={draft.taxId}
                     onChange={handleFieldChange("taxId")}
@@ -416,6 +425,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   {personType === "pf" && (
                     <TextField
                       id="signup-birth-date"
+                      maxLength={LIMITS.birthDate}
                       label={t.fields.birthDate}
                       value={draft.birthDate}
                       onChange={handleFieldChange("birthDate")}
@@ -427,6 +437,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   {personType === "pj" && (
                     <TextField
                       id="signup-revenue"
+                      maxLength={LIMITS.money}
                       label={t.fields.grossAnnualRevenue}
                       value={draft.annualRevenueReais}
                       onChange={handleFieldChange("annualRevenueReais")}
@@ -438,6 +449,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   <ReadField label={t.fields.email} value={resolvedEmail} />
                   <TextField
                     id="signup-phone"
+                    maxLength={LIMITS.phone}
                     label={t.fields.phone}
                     value={draft.phone}
                     onChange={handleFieldChange("phone")}
@@ -457,6 +469,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <TextField
                     id="signup-cep"
+                    maxLength={LIMITS.cep}
                     label={t.fields.cep}
                     value={draft.cep}
                     onChange={handleFieldChange("cep")}
@@ -466,6 +479,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   />
                   <TextField
                     id="signup-street"
+                    maxLength={LIMITS.street}
                     label={t.fields.street}
                     value={draft.street}
                     onChange={handleFieldChange("street")}
@@ -474,6 +488,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   />
                   <TextField
                     id="signup-number"
+                    maxLength={LIMITS.number}
                     label={t.fields.number}
                     value={draft.number}
                     onChange={handleFieldChange("number")}
@@ -481,12 +496,15 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   />
                   <TextField
                     id="signup-complement"
+                    maxLength={LIMITS.complement}
+                    error={errors.complement}
                     label={t.fields.complement}
                     value={draft.complement}
                     onChange={handleFieldChange("complement")}
                   />
                   <TextField
                     id="signup-district"
+                    maxLength={LIMITS.district}
                     label={t.fields.district}
                     value={draft.district}
                     onChange={handleFieldChange("district")}
@@ -494,6 +512,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                   />
                   <TextField
                     id="signup-city"
+                    maxLength={LIMITS.city}
                     label={t.fields.city}
                     value={draft.city}
                     onChange={handleFieldChange("city")}

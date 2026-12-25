@@ -18,6 +18,7 @@ import { resolveAccount } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
 import { BASE58_PUBKEY } from "@/lib/solana/config";
+import { LIMITS } from "@/lib/input-limits";
 import type { UpdateProfileState } from "./actions";
 import { getDictionary } from "@/lib/i18n/server";
 
@@ -67,7 +68,7 @@ export async function prepareSolanaLink(addressInput: unknown): Promise<{ status
 
 const linkSchema = z.object({
   address: z.string().trim().regex(BASE58_PUBKEY),
-  message: z.string().max(400),
+  message: z.string().max(LIMITS.solanaLinkMessage),
   signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/),
 });
 

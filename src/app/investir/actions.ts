@@ -20,11 +20,12 @@ import { CAP_OCCUPYING_STATUSES } from "@/lib/investments";
 import { maskCnpjPublic } from "@/lib/masks";
 import type { TokenCategory } from "@/lib/mock/assets";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MONEY_FORMAT, reaisToCents } from "@/lib/money";
+import { reaisToCents } from "@/lib/money";
 import { getIssuerLogoVersion, issuerLogoUrl } from "@/lib/storage/issuer-logo";
 import { getDictionary } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { firstFieldErrors } from "@/lib/registration-schemas";
+import { moneyText } from "@/lib/validation";
 
 export type ReserveInvestmentState =
   | { status: "success" }
@@ -32,8 +33,8 @@ export type ReserveInvestmentState =
 
 function reserveInvestmentSchema(e: Dictionary["serverErrors"]) {
   return z.object({
-    offeringId: z.string().uuid(e.invalidOffering),
-    amountReais: z.string().trim().min(1, e.invest.amountRequired).regex(MONEY_FORMAT, e.amountFormat),
+    offeringId: z.string(e.invalidOffering).uuid(e.invalidOffering),
+    amountReais: moneyText(e, e.invest.amountRequired, e.amountFormat),
   });
 }
 
@@ -198,8 +199,11 @@ export async function confirmInvestment(investmentIdInput: unknown): Promise<Con
   return { status: "success", message: e.invest.paid };
 }
 
-// Public read for the offering detail page (3b-4c) — GOLDEN RULE: any signed-in investor can see
-// any company's offering, so the SELECT is an explicit ALLOWLIST, never select('*') on the issuer.
+// Public read for the offering detail page (3b-4c) — an active offering is public by design: this
+// action asks for no session, on purpose, and anyone may call it with an offering id. (The page at
+// /investir/[offeringId] still asks for a sign-in, because that's where a reservation is made; its
+// metadata comes from here before that check.) GOLDEN RULE: only 'active' offerings, and the
+// SELECT is an explicit ALLOWLIST, never select('*') on the issuer.
 // phone, full address, wallet_address and gross revenue are NEVER fetched here — it isn't just a
 // matter of not showing them in the JSX, the field never leaves the database, which also
 // guarantees they never show up in the served HTML (view-source).

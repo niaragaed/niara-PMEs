@@ -1237,6 +1237,7 @@ export const pt = {
     errors: {
       invalidEmail: "Informe um email válido.",
       shortPassword: "A senha precisa ter pelo menos 6 caracteres.",
+      longPassword: "A senha pode ter no máximo 72 caracteres (acentos e emojis contam como mais de um).",
       invalidCredentials: "Email ou senha incorretos.",
       emailAlreadyRegistered: "Já existe uma conta com este email. Tente entrar.",
       weakPassword: "Senha muito fraca — use pelo menos 6 caracteres.",
@@ -1984,6 +1985,8 @@ export const pt = {
     },
   },
   serverErrors: {
+    tooLong: (max: number) => `Use no máximo ${max} caracteres.`,
+    invalidValue: "Valor inválido.",
     fixFields: "Corrija os campos destacados.",
     moneyFormat: "Use o formato 5.000.000,00.",
     moneyFormatLong: "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal).",
@@ -2079,6 +2082,10 @@ export const pt = {
       minTargetRequired: "Informe a meta mínima.",
       valuePerShareRequired: "Informe o valor por cota.",
       selectCategory: "Selecione uma categoria.",
+      lotRequired: "Informe o lote adicional (0 se não houver).",
+      invalidLot: "O lote adicional precisa ser um número inteiro de 0 a 25.",
+      windowRequired: "Informe o prazo de captação, em dias.",
+      invalidWindow: "O prazo precisa ser um número inteiro de 1 a 180 dias.",
       selectNetwork: "Selecione a rede de publicação.",
       capAbove15m: "O valor da oferta (com o lote adicional) está acima do teto de R$15 milhões por oferta.",
       lotAbove25: "O lote adicional está acima de 25% da oferta original.",
@@ -2094,6 +2101,7 @@ export const pt = {
       issuanceFailed: "Não foi possível concluir a emissão de tokens. Tente novamente em instantes.",
     },
     publication: {
+      invalidDeadline: "Prazo da oferta inválido: precisa ser uma data futura, a no máximo 180 dias de agora.",
       invalidTxHash: "Hash de transação inválido.",
       invalidSignature: "Assinatura de transação inválida.",
       invalidData: "Dados inválidos para registrar a publicação.",

@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { VideoCover } from "@/components/entrar/VideoCover";
 import { TextField } from "@/components/perfil/FormField";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { isPasswordTooLong, LIMITS } from "@/lib/input-limits";
 import { isValidEmail } from "@/lib/masks";
 import { createClient } from "@/lib/supabase/client";
 import { resolvePostLoginDestination } from "@/app/entrar/actions";
@@ -65,6 +66,7 @@ export function SignInPage({
     const nextErrors: FormErrors = {};
     if (!isValidEmail(email)) nextErrors.email = t.errors.invalidEmail;
     if (password.length < 6) nextErrors.password = t.errors.shortPassword;
+    else if (isPasswordTooLong(password)) nextErrors.password = t.errors.longPassword;
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -151,6 +153,7 @@ export function SignInPage({
           <form onSubmit={handleSignIn} noValidate className="mt-8 flex flex-col gap-3">
             <TextField
               id="signin-email"
+              maxLength={LIMITS.email}
               label={t.email.label}
               type="email"
               value={email}
@@ -162,6 +165,7 @@ export function SignInPage({
 
             <TextField
               id="signin-password"
+              maxLength={LIMITS.passwordBytes}
               label={t.password.label}
               type="password"
               value={password}

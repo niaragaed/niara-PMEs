@@ -2,6 +2,7 @@
 // about format/length (e.g. a CPF with 11 digits) — it doesn't check the check
 // digits, since that's enough for a demo screen with no real
 // backend.
+import { LIMITS } from "@/lib/input-limits";
 
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
@@ -100,5 +101,5 @@ export function isValidBirthDate(value: string): boolean {
 }
 
 export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return value.length <= LIMITS.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }

@@ -9,6 +9,7 @@ import { solanaExplorerAccountLink } from "@/lib/solana/config";
 import { formatBRL } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { TokenCategory } from "@/lib/mock/assets";
+import { LIMITS } from "@/lib/input-limits";
 import { MONEY_FORMAT, reaisToCents } from "@/lib/money";
 import { useDictionary } from "@/lib/i18n/client";
 
@@ -102,7 +103,7 @@ function validate(data: FormState, dict: Dictionary): FormErrors {
   if (!MONEY_FORMAT.test(data.targetMinReais.trim())) errors.targetMinReais = t.invalidValue;
 
   const pct = Number(data.additionalLotPct);
-  if (!Number.isInteger(pct) || pct < 0 || pct > 25) errors.additionalLotPct = t.invalidLot;
+  if (!data.additionalLotPct.trim() || !Number.isInteger(pct) || pct < 0 || pct > 25) errors.additionalLotPct = t.invalidLot;
 
   const days = Number(data.windowDays);
   if (!Number.isInteger(days) || days < 1 || days > 180) errors.windowDays = t.invalidDeadline;
@@ -396,6 +397,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField
                 id="offering-value"
+                maxLength={LIMITS.money}
                 label={t.fields.offeringValue}
                 value={draft.baseCapReais}
                 onChange={handleFieldChange("baseCapReais")}
@@ -405,6 +407,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
               />
               <TextField
                 id="offering-min-target"
+                maxLength={LIMITS.money}
                 label={t.fields.minTarget}
                 value={draft.targetMinReais}
                 onChange={handleFieldChange("targetMinReais")}
@@ -414,6 +417,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
               />
               <TextField
                 id="offering-lot"
+                maxLength={LIMITS.wholeNumber}
                 label={t.fields.additionalLot}
                 value={draft.additionalLotPct}
                 onChange={handleFieldChange("additionalLotPct")}
@@ -423,6 +427,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
               />
               <TextField
                 id="offering-deadline"
+                maxLength={LIMITS.wholeNumber}
                 label={t.fields.deadlineDays}
                 value={draft.windowDays}
                 onChange={handleFieldChange("windowDays")}
@@ -432,6 +437,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
               />
               <TextField
                 id="offering-share-value"
+                maxLength={LIMITS.money}
                 label={t.fields.valuePerShare}
                 value={draft.sharePriceReais}
                 onChange={handleFieldChange("sharePriceReais")}

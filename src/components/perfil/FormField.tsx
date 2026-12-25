@@ -15,6 +15,7 @@ export function TextField({
   placeholder,
   disabled,
   prefix,
+  maxLength,
 }: {
   id: string;
   label: string;
@@ -28,6 +29,8 @@ export function TextField({
   disabled?: boolean;
   /** A fixed, non-editable segment shown inside the field, before the value (e.g. "+55"). */
   prefix?: string;
+  /** From LIMITS (src/lib/input-limits.ts), the same number the Server Action checks. */
+  maxLength?: number;
 }): ReactNode {
   const errorId = `${id}-error`;
 
@@ -50,6 +53,7 @@ export function TextField({
             inputMode={inputMode}
             placeholder={placeholder}
             disabled={disabled}
+            maxLength={maxLength}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : undefined}
             className="w-full bg-transparent px-1.5 py-2 text-sm text-on-military placeholder:text-on-military-muted/70 focus:outline-none disabled:cursor-not-allowed"
@@ -78,6 +82,7 @@ export function TextField({
         inputMode={inputMode}
         placeholder={placeholder}
         disabled={disabled}
+        maxLength={maxLength}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         className={`${fieldBaseClass} ${error ? "border-value-negative" : "border-panel-border"} disabled:cursor-not-allowed disabled:opacity-60`}
@@ -141,6 +146,7 @@ export function TextareaField({
   onChange,
   error,
   rows = 5,
+  maxLength,
 }: {
   id: string;
   label: string;
@@ -148,6 +154,7 @@ export function TextareaField({
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
   error?: string;
   rows?: number;
+  maxLength?: number;
 }) {
   const errorId = `${id}-error`;
   return (
@@ -158,6 +165,7 @@ export function TextareaField({
       <textarea
         id={id}
         rows={rows}
+        maxLength={maxLength}
         value={value}
         onChange={onChange}
         aria-invalid={Boolean(error)}

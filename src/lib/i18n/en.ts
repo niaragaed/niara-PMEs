@@ -1234,6 +1234,7 @@ export const en = {
     errors: {
       invalidEmail: "Enter a valid email.",
       shortPassword: "The password must be at least 6 characters long.",
+      longPassword: "The password can have at most 72 characters (accents and emoji count as more than one).",
       invalidCredentials: "Incorrect email or password.",
       emailAlreadyRegistered: "An account with this email already exists. Try signing in.",
       weakPassword: "Password too weak — use at least 6 characters.",
@@ -1981,6 +1982,8 @@ export const en = {
     },
   },
   serverErrors: {
+    tooLong: (max: number) => `Use at most ${max} characters.`,
+    invalidValue: "Invalid value.",
     fixFields: "Fix the highlighted fields.",
     moneyFormat: "Use the format 5.000.000,00.",
     moneyFormatLong: "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals).",
@@ -2076,6 +2079,10 @@ export const en = {
       minTargetRequired: "Enter the minimum target.",
       valuePerShareRequired: "Enter the value per share.",
       selectCategory: "Select a category.",
+      lotRequired: "Enter the additional lot (0 if there is none).",
+      invalidLot: "The additional lot must be a whole number from 0 to 25.",
+      windowRequired: "Enter the fundraising period, in days.",
+      invalidWindow: "The period must be a whole number from 1 to 180 days.",
       selectNetwork: "Select the publication network.",
       capAbove15m: "The offering value (with the additional lot) is above the R$15 million cap per offering.",
       lotAbove25: "The additional lot is above 25% of the original offering.",
@@ -2091,6 +2098,7 @@ export const en = {
       issuanceFailed: "We couldn't complete the token issuance. Please try again in a moment.",
     },
     publication: {
+      invalidDeadline: "Invalid offering deadline: it must be in the future, at most 180 days from now.",
       invalidTxHash: "Invalid transaction hash.",
       invalidSignature: "Invalid transaction signature.",
       invalidData: "Invalid data to record the publication.",
