@@ -2,11 +2,12 @@
 
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Image as ImageIcon, Trash2, Upload } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { removeIssuerBanner, uploadIssuerBanner } from "@/app/perfil/actions";
 import { useDictionary } from "@/lib/i18n/client";
+import { ISSUER_BANNER_MAX_BYTES } from "@/lib/storage/upload-limits";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE_BYTES = 3 * 1024 * 1024;
 
 // The same structure as LogoUpload.tsx (same UX pattern: hidden input +
 // button + loading state), but the preview has a wide aspect ratio
@@ -41,7 +42,7 @@ export function BannerUpload({
       setError(t.invalidType);
       return;
     }
-    if (file.size > MAX_SIZE_BYTES) {
+    if (file.size > ISSUER_BANNER_MAX_BYTES) {
       setError(t.tooLarge);
       return;
     }
@@ -52,7 +53,16 @@ export function BannerUpload({
     formData.set("file", file);
 
     startTransition(async () => {
-      const result = await uploadIssuerBanner(formData);
+      let result;
+      try {
+        result = await uploadIssuerBanner(formData);
+      } catch (err) {
+        unstable_rethrow(err); // a redirect to /entrar is thrown too
+        // The request itself failed, e.g. a body over the server's limit: without this, the error
+        // boundary replaces the section and the person sees no message.
+        setError(t.sendFailed);
+        return;
+      }
       if (result.status === "error") {
         setError(result.message);
         return;

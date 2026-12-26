@@ -2,11 +2,12 @@
 
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Building2, Trash2, Upload } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { removeIssuerLogo, uploadIssuerLogo } from "@/app/perfil/actions";
 import { useDictionary } from "@/lib/i18n/client";
+import { ISSUER_LOGO_MAX_BYTES } from "@/lib/storage/upload-limits";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE_BYTES = 2 * 1024 * 1024;
 
 // Unlike AvatarUpload (profile photo, 100% local/simulated), the logo belongs to
 // the company, is public, and the upload is real: it goes to Storage and is stored in
@@ -39,7 +40,7 @@ export function LogoUpload({
       setError(t.invalidType);
       return;
     }
-    if (file.size > MAX_SIZE_BYTES) {
+    if (file.size > ISSUER_LOGO_MAX_BYTES) {
       setError(t.tooLarge);
       return;
     }
@@ -50,7 +51,16 @@ export function LogoUpload({
     formData.set("file", file);
 
     startTransition(async () => {
-      const result = await uploadIssuerLogo(formData);
+      let result;
+      try {
+        result = await uploadIssuerLogo(formData);
+      } catch (err) {
+        unstable_rethrow(err); // a redirect to /entrar is thrown too
+        // The request itself failed, e.g. a body over the server's limit: without this, the error
+        // boundary replaces the section and the person sees no message.
+        setError(t.sendFailed);
+        return;
+      }
       if (result.status === "error") {
         setError(result.message);
         return;

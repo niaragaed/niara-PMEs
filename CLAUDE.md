@@ -565,7 +565,10 @@ pattern as the rest of the app.
 Real (Supabase Storage, public bucket `issuer-logos`,
 `${accountId}/logo.<ext>`), unlike `AvatarUpload.tsx` in the "Registration data"
 section (which is still 100% local/simulated, never uploaded; see "`/perfil`
-screen"). MIME/size validation (2MB) runs on the server, not only on the client.
+screen"). MIME/size validation (2MB) runs on the server, not only on the client. The limits of both
+uploads live in `src/lib/storage/upload-limits.ts`, which also sets the Server Action `bodySizeLimit`
+(`next.config.ts`; Next.js defaults to 1 MB, below them). Neither bucket has a `storage.objects` policy
+(`0020`): a public bucket serves files by URL, and a `SELECT` policy would let anyone list them.
 🔴 Changing the extension between uploads (png→jpg) leaves the old file orphaned
 in the bucket unless it is explicitly removed; the code already handles that, but
 it is an easy detail to reintroduce as a bug (the bucket is a failure domain
@@ -2424,7 +2427,7 @@ scripts/
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
                        of the on-chain event cache, outside Vercel's 60s cap
 supabase/
-  migrations/          0001–0019, schema + Res. CVM 88 invariants in
+  migrations/          0001–0020, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 

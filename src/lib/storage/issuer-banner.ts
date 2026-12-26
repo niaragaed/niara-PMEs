@@ -7,16 +7,9 @@ import "server-only";
 // server (see uploadIssuerBanner in src/app/perfil/actions.ts) — the one in the
 // browser input is just a UX courtesy.
 import type { SupabaseClient } from "@supabase/supabase-js";
+export { ISSUER_BANNER_MAX_BYTES } from "./upload-limits";
 
 export const ISSUER_BANNER_BUCKET = "issuer-banners";
-// Slightly bigger than ISSUER_LOGO_MAX_BYTES (2MB, issuer-logo.ts) — the
-// banner tends to be a wider photo than the logo, but the limit stays
-// low on purpose: OfferingBanner.tsx renders Storage images via a
-// plain <img> (never next/image, see the comment there), with no automatic
-// optimization, so the file's weight lands straight on the loading of
-// /negociar and /perfil.
-export const ISSUER_BANNER_MAX_BYTES = 3 * 1024 * 1024;
-
 export const ISSUER_BANNER_EXT_BY_TYPE = {
   "image/jpeg": "jpg",
   "image/png": "png",

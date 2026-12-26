@@ -34,7 +34,7 @@ npx supabase projects list          # the linked project must be niara-pmes-prev
 npx supabase db push --linked --dry-run
 ```
 
-The dry run must list all 19 files, from `0001_core.sql` to `0019_storage_buckets.sql`. If it lists
+The dry run must list all 20 files, from `0001_core.sql` to `0020_no_public_logo_listing.sql`. If it lists
 fewer, the project isn't new: stop and check which one is linked. Then apply them and remove the link,
 so that a later command can't reach the project by accident:
 
@@ -64,6 +64,7 @@ order. Most of them can only run once.
 | `0017_solana_devnet` | Publication on Solana Devnet |
 | `0018_service_role_grants` | Table access for the server key. New Supabase projects no longer give it automatically |
 | `0019_storage_buckets` | The two Storage buckets |
+| `0020_no_public_logo_listing` | Removes a policy made by hand in production that let anyone list the logos. Does nothing on a new project |
 
 ## 3. Check the tables and the buckets
 
@@ -209,3 +210,51 @@ deployment keeps the values it was built with.
 - Apply each new migration to the preview project before opening a pull request that needs it.
 - A migration that creates a table must also grant it to `service_role` (see `0018`).
 - To start over, delete the preview project and repeat this guide.
+
+## Apply to production
+
+For `0018`, `0019` and `0020`, which production doesn't have yet. Run each file in the SQL Editor of
+the production project, in number order. Don't use `db push` there unless `migration list` shows
+`0001` to `0017` as applied: otherwise it runs old migrations again. None of the three changes or
+deletes rows or files of the site, and the deployed code works before and after them.
+
+### Before: run these and save the results
+
+```sql
+-- 0018: access the server key has now
+select relname,
+       has_table_privilege('service_role', oid, 'select') as s, has_table_privilege('service_role', oid, 'insert') as i,
+       has_table_privilege('service_role', oid, 'update') as u, has_table_privilege('service_role', oid, 'delete') as d
+from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by relname;
+
+-- 0019: the bucket settings it will overwrite
+select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id;
+
+-- 0020: the Storage policies, with everything needed to recreate one
+select policyname, permissive, roles, cmd, qual, with_check from pg_policies
+where schemaname = 'storage' and tablename = 'objects';
+```
+
+Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
+and `0020` doesn't remove it.
+
+### After: check
+
+| Migration | Check | Expected |
+|---|---|---|
+| `0018` | First query above | Every value `true` |
+| `0019` | Second query above | The table in step 3 |
+| `0020` | Third query above | No row named `Leitura publica das logos` |
+
+Then open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
+logo works.
+
+### Rollback
+
+- **`0018`:** nothing to undo if the first query already showed `true` everywhere, and don't revoke:
+  that would remove access the site had before and take it down. Only for a table or action that showed
+  `false`: `revoke <action> on public.<table> from service_role;`
+- **`0019`:** put back the saved values, one bucket at a time:
+  `update storage.buckets set public = <PUBLIC>, file_size_limit = <BYTES_OR_NULL>, allowed_mime_types = <ARRAY_OR_NULL> where id = '<BUCKET>';`
+- **`0020`:** recreate the policy from the saved row. It brings the public listing back.
+  `create policy "Leitura publica das logos" on storage.objects for select to <ROLES> using (<QUAL>);`

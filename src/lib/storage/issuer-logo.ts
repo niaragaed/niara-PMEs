@@ -7,9 +7,9 @@ import "server-only";
 // uploadIssuerLogo in src/app/perfil/actions.ts) — the one in the browser input
 // is just a UX courtesy.
 import type { SupabaseClient } from "@supabase/supabase-js";
+export { ISSUER_LOGO_MAX_BYTES } from "./upload-limits";
 
 export const ISSUER_LOGO_BUCKET = "issuer-logos";
-export const ISSUER_LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
 export const ISSUER_LOGO_EXT_BY_TYPE = {
   "image/jpeg": "jpg",

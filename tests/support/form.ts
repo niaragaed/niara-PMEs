@@ -21,6 +21,7 @@ export function mountForm(component: () => ReactNode, locale: "pt" | "en") {
       return [slots[slot], (next: unknown) => void (slots[slot] = typeof next === "function" ? next(slots[slot]) : next)];
     },
     useContext: () => locale,
+    useRef: (current: unknown) => ({ current }),
     useEffect: () => undefined,
     useTransition: () => [false, (run: () => void) => run()],
   };
@@ -48,6 +49,11 @@ export function mountForm(component: () => ReactNode, locale: "pt" | "en") {
   const field = (type: string) => find(({ props }) => props.type === type);
 
   return {
+    /** Picks a file in the file input, and waits for the handler's async work. */
+    choose: async (file: File) => {
+      (field("file").props.onChange as (event: unknown) => void)({ target: { files: [file], value: "" } });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    },
     paste: (type: string, value: string) => (field(type).props.onChange as (event: unknown) => void)({ target: { value } }),
     submit: () => (find((element) => element.type === "form").props.onSubmit as (event: unknown) => Promise<void>)({ preventDefault() {} }),
     /** The HTML of one field, error included when the field shows its own. */

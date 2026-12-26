@@ -105,6 +105,9 @@ export const revalidatePath = () => {};
 
 // next/navigation
 export const useRouter = () => ({ push: () => {}, refresh: () => {} });
+export function unstable_rethrow(error) {
+  if (error instanceof RedirectError) throw error;
+}
 export function redirect(url) {
   throw new RedirectError(url);
 }
