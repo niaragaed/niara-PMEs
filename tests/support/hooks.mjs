@@ -39,6 +39,6 @@ net.Socket.prototype.connect = function (...args) {
 for (const name of Object.keys(process.env)) {
   if (/^(NEXT_PUBLIC_|SUPABASE_|NIARA_|DATABASE_URL|DIRECT_URL|CRON_SECRET)/.test(name)) delete process.env[name];
 }
-process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:1";
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://127.0.0.1:1";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";

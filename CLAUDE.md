@@ -411,6 +411,11 @@ or investor) before summing, never in JS.
   - `enforce_investment_transition`: only allows legal status transitions
     (`reserved→{paid,cancelled}`, `paid→{settled,refunded}`) and is the **KYC
     gate**: `reserved→paid` requires `investors.kyc_status = 'approved'`.
+- **`0018`–`0021` (access)**: `service_role` gets its grants explicitly (`0018`)
+  and `anon`/`authenticated` lose every privilege on the 7 tables (`0021`;
+  projects older than 2026-05-30 grant them automatically). The anon key and the
+  user's session are only used for Auth, and `tests/api-roles.test.ts` fails if
+  code starts using them on a table. A new table needs both statements.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -2341,8 +2346,10 @@ src/
     registration-schemas.ts  zod field schemas shared by the registration
                        and profile Server Actions (messages from the
                        dictionary)
-    required-env.ts    assertRequiredEnv(): next.config.ts calls it, so a build or start without
-                       the Supabase URL or anon key fails naming the variable
+    required-env.ts    assertRequiredEnv(): next.config.ts calls it, so a build or start fails,
+                       naming the variable and never its value, when the Supabase URL or
+                       anon key is missing, the URL isn't exactly https://<host>, or a
+                       NEXT_PUBLIC_ variable holds a secret key
     input-limits.ts    LIMITS: the maximum size of every text a visitor can send, with
                        the reason. The Server Actions and the inputs' maxLength
                        read the same number — a new text field needs an entry here
@@ -2427,7 +2434,7 @@ scripts/
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
                        of the on-chain event cache, outside Vercel's 60s cap
 supabase/
-  migrations/          0001–0020, schema + Res. CVM 88 invariants in
+  migrations/          0001–0021, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 
@@ -2548,6 +2555,13 @@ submission — see "Language" for what deliberately stayed in Portuguese.
   the user to read their own data straight from the browser client yet; if one
   is ever added, review it carefully so it doesn't open reads of sensitive
   fields (CNPJ, phone, wallet) beyond what the allowlists already expose today.
+  Since `0021` it would also need an explicit `grant`.
+- **Cron `PGRST303 "JWT issued at future"` (2026-12-27), not fixed in code:** the
+  token PostgREST rejects is made inside Supabase from the `sb_secret_` key, not
+  by this app, and PostgREST below 14.18 / 16.3 could compare it with a stale
+  cached clock (PostgREST/postgrest#5196). Fix: the Supabase project must run a
+  fixed PostgREST (Dashboard → Project Settings → General, "Service versions").
+  Reports of the same error continue in supabase/supabase#50651.
 - The "Not verified" banner on `/perfil` and the real `kyc_status` stored in the
   database (approved via `/investir`) aren't connected — see "Backend
   (Supabase)" → "KYC gate" for why, and don't "fix" one side without

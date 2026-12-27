@@ -34,7 +34,7 @@ npx supabase projects list          # the linked project must be niara-pmes-prev
 npx supabase db push --linked --dry-run
 ```
 
-The dry run must list all 20 files, from `0001_core.sql` to `0020_no_public_logo_listing.sql`. If it lists
+The dry run must list all 21 files, from `0001_core.sql` to `0021_revoke_api_role_table_access.sql`. If it lists
 fewer, the project isn't new: stop and check which one is linked. Then apply them and remove the link,
 so that a later command can't reach the project by accident:
 
@@ -65,6 +65,7 @@ order. Most of them can only run once.
 | `0018_service_role_grants` | Table access for the server key. New Supabase projects no longer give it automatically |
 | `0019_storage_buckets` | The two Storage buckets |
 | `0020_no_public_logo_listing` | Removes a policy made by hand in production that let anyone list the logos. Does nothing on a new project |
+| `0021_revoke_api_role_table_access` | Takes every table privilege from `anon` and `authenticated`, which older projects grant automatically. Changes nothing on a new project |
 
 ## 3. Check the tables and the buckets
 
@@ -80,11 +81,13 @@ They need no Storage policy: only the server writes to them. In the SQL Editor o
 ```sql
 select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id;
 
--- Every row must have rls = true and server_access = true.
+-- Every row must have rls = true, server_access = true, anon = false and authenticated = false.
 select relname, relrowsecurity as rls,
        has_table_privilege('service_role', oid, 'select') and has_table_privilege('service_role', oid, 'insert')
          and has_table_privilege('service_role', oid, 'update') and has_table_privilege('service_role', oid, 'delete')
-         as server_access
+         as server_access,
+       has_table_privilege('anon', oid, 'select, insert, update, delete, truncate, references, trigger') as anon,
+       has_table_privilege('authenticated', oid, 'select, insert, update, delete, truncate, references, trigger') as authenticated
 from pg_class
 where relnamespace = 'public'::regnamespace and relkind = 'r'
 order by relname;
@@ -149,8 +152,13 @@ The command asks for the value, so it doesn't end up in the shell history.
 Previews and production share the testnets: an offering published from a preview is a real testnet
 offering, and the Solana ones also show up on the production showcase.
 
-Variables only reach new deployments. Redeploy the branch after changing any of them. If the Supabase
-URL or the publishable key is missing, the build stops with a message naming it.
+Variables only reach new deployments. Redeploy the branch after changing any of them. The build stops
+with a message naming the variable if:
+
+- the Supabase URL or the publishable key is missing;
+- the URL isn't exactly `https://<host>`: no path, no trailing slash, no spaces or quotes;
+- any `NEXT_PUBLIC_` variable holds a secret key (`sb_secret_...` or a `service_role` JWT). Those
+  variables are copied into the browser code. The message never shows the value.
 
 ## 6. Load the demo data
 
@@ -208,15 +216,16 @@ deployment keeps the values it was built with.
 ## Keeping it up to date
 
 - Apply each new migration to the preview project before opening a pull request that needs it.
-- A migration that creates a table must also grant it to `service_role` (see `0018`).
+- A migration that creates a table must also grant it to `service_role` (see `0018`) and revoke it
+  from `anon` and `authenticated` (see `0021`), which older projects still grant automatically.
 - To start over, delete the preview project and repeat this guide.
 
 ## Apply to production
 
-For `0018`, `0019` and `0020`, which production doesn't have yet. Run each file in the SQL Editor of
-the production project, in number order. Don't use `db push` there unless `migration list` shows
-`0001` to `0017` as applied: otherwise it runs old migrations again. None of the three changes or
-deletes rows or files of the site, and the deployed code works before and after them.
+For `0018` to `0021`. Run each file in the SQL Editor of the production project, in number order. All
+four can run again, so run one you aren't sure about. Don't use `db push` there unless
+`migration list` shows `0001` to `0017` as applied: otherwise it runs old migrations again. None of the
+four changes or deletes rows or files of the site, and the deployed code works before and after them.
 
 ### Before: run these and save the results
 
@@ -233,6 +242,12 @@ select id, public, file_size_limit, allowed_mime_types from storage.buckets orde
 -- 0020: the Storage policies, with everything needed to recreate one
 select policyname, permissive, roles, cmd, qual, with_check from pg_policies
 where schemaname = 'storage' and tablename = 'objects';
+
+-- 0021: what the two public API roles hold now, on tables and on single columns
+select grantee, table_name, string_agg(privilege_type, ', ' order by privilege_type) as privileges
+from information_schema.role_table_grants
+where table_schema = 'public' and grantee in ('anon', 'authenticated')
+group by grantee, table_name order by grantee, table_name;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -245,9 +260,10 @@ and `0020` doesn't remove it.
 | `0018` | First query above | Every value `true` |
 | `0019` | Second query above | The table in step 3 |
 | `0020` | Third query above | No row named `Leitura publica das logos` |
+| `0021` | Fourth query above | No rows. A row that remains was granted by another role: run `0021` as that role |
 
 Then open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
-logo works.
+logo works. After `0021`, also sign in, open `/investir` as an investor and sign out.
 
 ### Rollback
 
@@ -258,3 +274,7 @@ logo works.
   `update storage.buckets set public = <PUBLIC>, file_size_limit = <BYTES_OR_NULL>, allowed_mime_types = <ARRAY_OR_NULL> where id = '<BUCKET>';`
 - **`0020`:** recreate the policy from the saved row. It brings the public listing back.
   `create policy "Leitura publica das logos" on storage.objects for select to <ROLES> using (<QUAL>);`
+- **`0021`:** only if the site stops reading or writing data right after it. Give back what the fourth
+  query showed before; for a project that had the automatic grants, that is:
+  `grant all privileges on table public.issuers, public.offerings, public.investors, public.investments, public.payment_events, public.onchain_events_cache, public.onchain_sync_state to anon, authenticated;`
+  Row level security is then the only barrier again.
