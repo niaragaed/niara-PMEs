@@ -300,32 +300,32 @@ logo works. After `0021`, also sign in, open `/investir` as an investor and sign
 
 ### Rollback
 
+No rollback here gives anything to `public`, `anon` or `authenticated`: the site uses none of the three, so
+no failure of the site can be fixed that way. `tests/db-rollback.test.ts` runs this SQL.
+
 - **`0018`:** nothing to undo if the first query already showed `true` everywhere, and don't revoke:
   that would remove access the site had before and take it down. Only for a table or action that showed
   `false`: `revoke <action> on public.<table> from service_role;`
 - **`0019`:** put back the saved values, one bucket at a time:
   `update storage.buckets set public = <PUBLIC>, file_size_limit = <BYTES_OR_NULL>, allowed_mime_types = <ARRAY_OR_NULL> where id = '<BUCKET>';`
-- **`0020`:** recreate the policy from the saved row. It brings the public listing back.
-  `create policy "Leitura publica das logos" on storage.objects for select to <ROLES> using (<QUAL>);`
-- **`0021`:** only if the site stops reading or writing data right after it. Give back what the fourth
-  query showed before; for a project that had the automatic grants, that is:
-  `grant all privileges on table public.issuers, public.offerings, public.investors, public.investments, public.payment_events, public.onchain_events_cache, public.onchain_sync_state to anon, authenticated;`
-  Row level security is then the only barrier again.
-- **`0022`:** only if a function call of the site starts failing with `permission denied for function`.
-  First try `grant execute on function public.<name>(<types>) to service_role;`. To undo everything on a
-  project that had the automatic grants:
-  `grant execute on all functions in schema public to public, anon, authenticated;`
-  `alter default privileges for role postgres grant execute on functions to public;`
-  `alter default privileges for role postgres in schema public grant all on tables to anon, authenticated;`
-  and the same line for `sequences` and for `functions`. Anyone holding the public key can then call the
-  functions again.
+- **`0020`:** nothing to undo. A public bucket serves its files by URL without a policy; the one removed
+  only let anyone list them.
+- **`0021`:** only if the site gets `permission denied for table`. Give that one table back to the server,
+  and to nobody else:
+  `grant select, insert, update, delete on table public.<table> to service_role;`
+- **`0022`:** only if the site gets `permission denied for function`. Give that one function back to the
+  server, and to nobody else:
+  `grant execute on function public.<name>(<types>) to service_role;`
+  Then put the same line in a new migration, so that the next environment has it too.
 - **`0023`:** go back to a deployment from before the new sync first: the current one needs these
   tables. Then, in this order:
   `drop function public.save_onchain_window(bigint, bigint, text[], jsonb);`
   `drop table public.onchain_events, public.onchain_cursors;`
   Nothing is lost for good: everything in them is read again from the chain. The old tables were never
   touched.
-- **`0024`:** go back to a deployment from before `/api/rpc/sepolia` first: the current one refuses every
-  browser read of Sepolia without this function. Then:
+- **`0024`:** leave it in place: older deployments don't use it. Going back to one of them also puts the
+  old public RPC key back in the browser code, and once that key is revoked they show nothing from
+  Sepolia there, so fix the current one instead. To remove it anyway, only while no deployment with
+  `/api/rpc/sepolia` is in use, because that route refuses every read without the function:
   `drop function public.take_rpc_quota(text, integer, integer, integer);`
   `drop table public.rpc_usage;`
