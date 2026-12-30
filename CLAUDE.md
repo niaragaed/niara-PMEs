@@ -418,6 +418,10 @@ or investor) before summing, never in JS.
   code starts using them on a table. `0022` does the same for functions (EXECUTE only for `service_role`)
   and sets the default privileges of role `postgres`, so new objects give `anon`/`authenticated` nothing.
   A new table, or a function the server calls, still needs an explicit grant to `service_role`.
+- **`0023_onchain_events.sql`**: `onchain_cursors` (one row per Sepolia offering: every block from
+  `deploy_block` to `last_synced_block` was read) and `onchain_events` (key `(tx_hash, log_index)`).
+  `save_onchain_window()` saves a window's events and moves its cursors in one transaction, and refuses
+  (`PT409`) if another run moved a cursor first. The tables of `0012`–`0014` are kept, unused by new code.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -2436,7 +2440,7 @@ scripts/
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
                        of the on-chain event cache, outside Vercel's 60s cap
 supabase/
-  migrations/          0001–0022, schema + Res. CVM 88 invariants in
+  migrations/          0001–0023, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 

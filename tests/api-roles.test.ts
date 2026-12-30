@@ -35,11 +35,11 @@ test("no code calls the database API directly", () => {
   for (const { path, code } of sources) assert.doesNotMatch(code, /\/(rest|graphql|realtime)\/v1/, path);
 });
 
-test("0021 revokes every table that the migrations create", () => {
-  const read = (file: string) => readFileSync(join("supabase/migrations", file), "utf8");
-  const created = readdirSync("supabase/migrations").flatMap((file) => [...read(file).matchAll(/^create table (?:if not exists )?(?:public\.)?(\w+)/gim)].map(([, name]) => name));
-  const [, list] = read("0021_revoke_api_role_table_access.sql").match(/^revoke all privileges on table([^;]+?)from anon, authenticated;/m) ?? [];
-  assert.deepEqual(list?.split(",").map((name) => name.trim()).sort(), created.sort());
+test("every table that the migrations create is revoked from anon and authenticated", () => {
+  const files = readdirSync("supabase/migrations").map((file) => readFileSync(join("supabase/migrations", file), "utf8"));
+  const names = (pattern: RegExp) => files.flatMap((sql) => [...sql.matchAll(pattern)].flatMap(([, list]) => list.split(",").map((name) => name.trim()))).sort();
+  const created = names(/^create table (?:if not exists )?(?:public\.)?(\w+)/gim);
+  assert.deepEqual(names(/^revoke all (?:privileges )?on table([^;]+?)from (?:public, )?anon, authenticated;/gm), created);
 });
 
 const API_ROLES = ["public", "anon", "authenticated"];

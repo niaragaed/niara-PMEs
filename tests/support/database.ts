@@ -23,18 +23,24 @@ const AUTOMATIC_GRANTS = ["tables", "sequences", "functions"]
   .map((kind) => `alter default privileges for role postgres in schema public grant all on ${kind} to anon, authenticated, service_role;`)
   .join("\n");
 
-/** An in-memory Postgres with the real migration files applied, up to and including number `last`. */
-export async function migratedDatabase(t: TestContext, { last = 9999, automaticGrants = true } = {}): Promise<Database> {
+/** Applies the real migration files numbered `from` to `to`. */
+export async function applyMigrations(db: Database, from: number, to: number, skip: number[] = []): Promise<void> {
+  for (const file of readdirSync("supabase/migrations").sort()) {
+    const number = Number(file.slice(0, 4));
+    if (number >= from && number <= to && !skip.includes(number)) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  }
+}
+
+/** An in-memory Postgres shaped like a Supabase project, with the migrations up to number `last`. */
+export async function migratedDatabase(t: TestContext, { last = 9999, skip = [] as number[], automaticGrants = true } = {}): Promise<Database> {
   const db = await PGlite.create({ extensions: { pgcrypto } });
   t.after(() => db.close());
   await db.exec(SUPABASE + (automaticGrants ? AUTOMATIC_GRANTS : ""));
-  for (const file of readdirSync("supabase/migrations").sort()) {
-    if (Number(file.slice(0, 4)) <= last) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
-  }
+  await applyMigrations(db, 1, last, skip);
   return db;
 }
 
-/** Runs `sql` as one of the API roles, the way PostgREST does. */
+/** Runs `run` as one of the API roles, the way PostgREST does. */
 export async function as<T>(db: Database, role: "anon" | "authenticated" | "service_role", run: () => Promise<T>): Promise<T> {
   await db.exec(`set role ${role}`);
   try {

@@ -34,7 +34,7 @@ npx supabase projects list          # the linked project must be niara-pmes-prev
 npx supabase db push --linked --dry-run
 ```
 
-The dry run must list all 22 files, from `0001_core.sql` to `0022_function_and_default_privileges.sql`. If it lists
+The dry run must list all 23 files, from `0001_core.sql` to `0023_onchain_events.sql`. If it lists
 fewer, the project isn't new: stop and check which one is linked. Then apply them and remove the link,
 so that a later command can't reach the project by accident:
 
@@ -67,6 +67,7 @@ order. Most of them can only run once.
 | `0020_no_public_logo_listing` | Removes a policy made by hand in production that let anyone list the logos. Does nothing on a new project |
 | `0021_revoke_api_role_table_access` | Takes every table privilege from `anon` and `authenticated`, which older projects grant automatically. Changes nothing on a new project |
 | `0022_function_and_default_privileges` | Takes EXECUTE on every function from everyone except `service_role`, and stops new tables, sequences and functions from giving the API roles anything |
+| `0023_onchain_events` | Events and cursors of the Sepolia sync, one cursor per offering, and `save_onchain_window`. They replace the tables of `0012` to `0014`, which stay |
 
 ## 3. Check the tables and the buckets
 
@@ -230,10 +231,11 @@ deployment keeps the values it was built with.
 
 ## Apply to production
 
-For `0018` to `0022`. Run each file in the SQL Editor of the production project, in number order. All
-five can run again, so run one you aren't sure about. Don't use `db push` there unless
+For `0018` to `0023`. Run each file in the SQL Editor of the production project, in number order.
+`0018` to `0022` can run again, so run one you aren't sure about. `0023` runs once: a second time it
+stops at `relation "onchain_cursors" already exists` and changes nothing. Don't use `db push` there unless
 `migration list` shows `0001` to `0017` as applied: otherwise it runs old migrations again. None of the
-five changes or deletes rows or files of the site, and the deployed code works before and after them.
+six changes or deletes rows or files of the site, and the deployed code works before and after them.
 
 ### Before: run these and save the results
 
@@ -266,6 +268,10 @@ from pg_proc where pronamespace = 'public'::regnamespace order by 1;
 select defaclrole::regrole as created_by, coalesce(nullif(defaclnamespace, 0)::regnamespace::text, 'any schema') as schema,
        defaclobjtype as kind, defaclacl as privileges
 from pg_default_acl where defaclnamespace in (0, 'public'::regnamespace) order by 1, 2, 3;
+
+-- 0023: must return three nulls before, and three names after
+select to_regclass('public.onchain_cursors') as cursors, to_regclass('public.onchain_events') as events,
+       to_regprocedure('public.save_onchain_window(bigint, bigint, text[], jsonb)') as save_function;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -281,6 +287,7 @@ and `0020` doesn't remove it.
 | `0021` | Fourth query above | No rows. A row that remains was granted by another role: run `0021` as that role |
 | `0022` | Fifth query above | `everyone`, `anon` and `authenticated` are `false` on every row; `server` is `true` for `settle_offering`, `mark_offering_settled` and `confirm_investment` |
 | `0022` | Sixth query above | For `created_by = postgres`: no `anon=` or `authenticated=`, and one row `any schema`, kind `f`, with only `postgres=X/postgres`. Rows of `supabase_admin` don't change: `postgres` has no permission to. They only affect objects that Supabase itself creates |
+| `0023` | Seventh query above | Three names. The first query then shows both tables with every value `true`, the fourth still returns no rows, and the fifth shows `save_onchain_window` with only `server` = `true` |
 
 Then open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
 logo works. After `0021`, also sign in, open `/investir` as an investor and sign out.
@@ -306,3 +313,9 @@ logo works. After `0021`, also sign in, open `/investir` as an investor and sign
   `alter default privileges for role postgres in schema public grant all on tables to anon, authenticated;`
   and the same line for `sequences` and for `functions`. Anyone holding the public key can then call the
   functions again.
+- **`0023`:** go back to a deployment from before the new sync first: the current one needs these
+  tables. Then, in this order:
+  `drop function public.save_onchain_window(bigint, bigint, text[], jsonb);`
+  `drop table public.onchain_events, public.onchain_cursors;`
+  Nothing is lost for good: everything in them is read again from the chain. The old tables were never
+  touched.
