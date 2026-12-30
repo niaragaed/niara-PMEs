@@ -153,7 +153,7 @@ The command asks for the value, so it doesn't end up in the shell history.
 | `SUPABASE_SERVICE_ROLE_KEY` | **Preview's own**, sensitive. Secret key of the preview project |
 | `NEXT_PUBLIC_SITE_URL` | **Preview's own.** `<PREVIEW_URL>`, without a trailing slash |
 | `NIARA_SOCIOS_EMAILS` | **Preview's own.** Only test emails |
-| `CRON_SECRET` | **Preview's own**, sensitive, a new random value. Optional: the schedule in `vercel.json` starts inactive on previews |
+| `CRON_SECRET` | **Preview's own**, sensitive, a new random value. The schedule in `vercel.json` starts inactive on previews: this is for the test in step 8 |
 | `NIARA_ENV` | `demo` |
 | `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
 | `SEPOLIA_RPC_URL` | **Preview's own**, sensitive. An Alchemy Sepolia URL with a key that production doesn't use, and that isn't limited to a domain. Without it no page shows anything from Sepolia and publishing there can't be confirmed |
@@ -224,6 +224,54 @@ Do this after the first deployment and whenever a Supabase variable changes.
 If any check shows `<PRODUCTION_REF>`, delete that deployment, fix the variable and redeploy. An old
 deployment keeps the values it was built with.
 
+## 8. Test the Sepolia sync
+
+Not before **2027-01-01 00:00 UTC**: nothing may read the real Sepolia before that.
+
+The schedule in `vercel.json` runs every hour in production only. On a preview it starts inactive, and one
+run can be started by hand without activating it. The preview needs its own database with every migration,
+its own `SEPOLIA_RPC_URL` and its own `CRON_SECRET` (steps 2 and 5), and a deployment made after they
+were set. `<BRANCH>` is the branch of the preview:
+
+```bash
+npx vercel@latest schedules list --git-branch <BRANCH>                  # sync-onchain, inactive
+npx vercel@latest schedules invoke sync-onchain --git-branch <BRANCH>   # one run
+npx vercel@latest schedules executions list sync-onchain --git-branch <BRANCH>
+```
+
+Or in the dashboard: **Observability > Schedules**, environment **Preview**, the branch, **Run Schedule**.
+
+1. **The run.** It must answer 200. The function's log has one line, `[cron/sync-onchain] {...}`, with
+   `"ok":true` and `"blocksBehind":0`. A 503 with `The time budget ended` saved what it read: start another
+   run. A 401 with `{"error":"unauthorized"}` means `CRON_SECRET` is missing in that deployment. If the
+   answer is a Vercel login page instead, Deployment Protection stopped the request: Vercel's
+   documentation doesn't say whether it does.
+2. **The cursors.** Every offering must be there, up to the `finalized` of the log:
+
+   ```sql
+   select offering_address, deploy_block, last_synced_block from onchain_cursors order by 1;
+   ```
+
+3. **Every event.** Compare each offering's count with the **Events** tab of its contract on
+   sepolia.etherscan.io, for these six events only:
+
+   ```sql
+   select offering_address, event_name, count(*), min(block_number) as first, max(block_number) as last
+   from onchain_events group by 1, 2 order by 1, 2;
+
+   -- Must return 4 rows: investments that the old sync had lost.
+   select block_number, offering_address, event_name, tx_hash from onchain_events
+   where (block_number, offering_address) in (
+     (11787734, '0xe4e7c347823f648abba73b31855e2fc1d7fe2fb1'),
+     (11802772, '0xaef8c045caabe0f283bd92893031f4f2644d534f'),
+     (11803464, '0x4378e93588603385b1a51b74c06c0a9fcfc66a16'),
+     (11864857, '0xdd9a14c221c6d9e2cf33c56d8a4bf7c8bdfaf938'));
+   ```
+
+4. **The page.** `/socios` shows the same events and no warning about missing blocks.
+5. **Leave it inactive.** Run the `list` command again: `sync-onchain` must still be inactive. If someone
+   enabled it: `npx vercel@latest schedules disable sync-onchain --git-branch <BRANCH>`.
+
 ## Keeping it up to date
 
 - Apply each new migration to the preview project before opening a pull request that needs it.
@@ -250,6 +298,41 @@ It exists because the migrations can't prevent every case. What role `supabase_a
 actions of the dashboard and some extensions) gets that role's own default privileges, which `postgres`
 can't change. Close what it names with
 `revoke all on <kind> <name> from public, anon, authenticated;`, as the role that owns the object.
+
+## Release order
+
+The new code needs the database and the variables first, and the code in production works with them.
+
+1. `npm run audit:prod` and `npm run audit:all` report 0, and step 8 passed on a preview.
+2. **Migrations.** Apply `0018` to `0024` to production, with the checks in the next section.
+3. **Variables.** In Vercel, for Production only: `SEPOLIA_RPC_URL`, with a new Alchemy key that no other
+   environment uses and that isn't limited to a domain (the server's requests don't come from one), and
+   `CRON_SECRET`, if it isn't there yet. In Alchemy's Billing settings, set a usage limit. It counts every
+   key of the account, and when it is reached all of them stop, so leave room above the normal use.
+4. **Deploy.**
+5. **Catch-up.** The hourly schedule starts active in production, and its first run reads everything that
+   is missing by itself. To start one at once: `npx vercel@latest schedules invoke sync-onchain`.
+   It answers 503 while it hasn't reached the finalized block. That is expected during the catch-up, and
+   the next run continues. Then check it as in step 8, points 1 to 4.
+6. **The old public key.** Once the new deployment is live, remove `NEXT_PUBLIC_SEPOLIA_RPC_URL` from every
+   environment in Vercel and from each `.env.local`, and delete its key in Alchemy: every visitor could
+   copy it. Tabs still open on the old version can't read Sepolia until they are reloaded.
+
+Never put production's keys in a local file, and never run `npm run backfill:onchain` against production:
+the schedule does the same work.
+
+How long the catch-up takes, for 735,594 blocks and 13 offerings, simulated in
+`tests/onchain-recovery.test.ts` with the windows of 10,000 blocks of the Pay As You Go plan. The time per
+request is an assumption, not a measurement:
+
+| `eth_getLogs` | `eth_getCode` | Hourly runs |
+|---|---|---|
+| 0.6 s | 0.2 s | 1 (146 s) |
+| 2 s | 0.5 s | 2 |
+| 8 s | 1 s | 5 |
+
+On the Free plan, `eth_getLogs` reads only 10 blocks at a time, so the catch-up would take days: don't
+release on it.
 
 ## Apply to production
 

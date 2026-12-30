@@ -1,10 +1,11 @@
-// Brings the Sepolia events in the database up to the finalized block in one go, without the
-// 5-minute limit of the scheduled route. It runs the same sync (src/lib/web3/eventsSync.ts): it saves
-// after every window, so it can be stopped with Ctrl+C and started again, and it can run while the
-// schedule is active.
+// Brings the Sepolia events of a development or preview database up to the finalized block in one go,
+// without the 5-minute limit of the scheduled route. It runs the same sync (src/lib/web3/eventsSync.ts): it
+// saves after every window, so it can be stopped with Ctrl+C and started again.
+//
+// Never for production: its schedule catches up by itself, and its keys must not be in a local file.
 //
 // Usage: npm run backfill:onchain (reads .env.local; needs NEXT_PUBLIC_SUPABASE_URL,
-// SUPABASE_SERVICE_ROLE_KEY, SEPOLIA_RPC_URL and NEXT_PUBLIC_OFERTAS_ONCHAIN of the project to fill).
+// SUPABASE_SERVICE_ROLE_KEY, SEPOLIA_RPC_URL and NEXT_PUBLIC_OFERTAS_ONCHAIN of that project).
 import { config } from "dotenv";
 config({ path: ".env.local" });
 

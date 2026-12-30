@@ -1849,7 +1849,10 @@ connected wallet nor wagmi, and saved in `onchain_events`/`onchain_cursors` (mig
   deploy block, in contiguous windows up to the **finalized** block. A window's events and cursors
   are saved together by `save_onchain_window()`; never save one without the other.
 - It runs every hour (`schedules` in `vercel.json`; `GET` with `Authorization: Bearer CRON_SECRET`).
-  Vercel doesn't retry a failed run and may start two at once: the next run continues from the cursors.
+  Vercel doesn't retry a failed run and may start two at once: the next run continues from the cursors,
+  and is enough after any failure (`tests/onchain-recovery.test.ts`). It also does the catch-up after a
+  release: never run the backfill against production, nor put production's keys in a local file. The order
+  of a release and the test on a preview are in `docs/preview-environment.md`.
 - `ok: true` means "finalized reached and everything saved"; anything else is a 5xx with the reasons
   in `problems`. Never swallow an error on this path.
 - **The page never syncs** (`readOnChainActivity()`, `events.ts`): each offering comes from the database
