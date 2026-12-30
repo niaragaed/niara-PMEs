@@ -38,6 +38,7 @@ npm run lint      # ESLint
 npx tsc --noEmit  # type check
 npm test          # offline test suite (tests/)
 npm run build     # production build
+npm run check:db-privileges # nothing in the linked database is open to the public API roles
 npm run seed:demo # issuer account + active offering + investor account ready for a demo
 ```
 
@@ -47,6 +48,9 @@ key is missing. The build also stops if an RPC URL with a key is in a file that 
 
 Vercel previews use their own Supabase project, never production's: see
 [`docs/preview-environment.md`](./docs/preview-environment.md).
+
+`npm run check:db-privileges` is required after each migration and before each release. How to run it is
+in the same guide, under "Check the privileges".
 
 ## Dependency audit
 

@@ -433,6 +433,9 @@ or investor) before summing, never in JS.
   user's session are only used for Auth, and `tests/api-roles.test.ts` fails if
   code starts using them on a table. `0022` does the same for functions (EXECUTE only for `service_role`)
   and sets the default privileges of role `postgres`, so new objects give `anon`/`authenticated` nothing.
+  It can't change those of `supabase_admin`: `npm run check:db-privileges` (`scripts/db-privileges.sql`,
+  read-only) names every object of schema `public` open to `public`, `anon` or `authenticated`. Required
+  after each migration and before each release. Undoing `0021`/`0022` never grants anything to those roles.
   A new table, or a function the server calls, still needs an explicit grant to `service_role`.
 - **`0023_onchain_events.sql`**: `onchain_cursors` (one row per Sepolia offering: every block from
   `deploy_block` to `last_synced_block` was read) and `onchain_events` (key `(tx_hash, log_index)`).
@@ -2475,6 +2478,8 @@ scripts/
   seed-demo.ts         `npm run seed:demo` — see "Demo seed"
   backfill-onchain-cache.ts  `npm run backfill:onchain` — the same
                        sync as the cron, without its time limit
+  check-db-privileges.ts  `npm run check:db-privileges`: nothing in the database
+                       is open to the public API roles (SQL in db-privileges.sql)
   check-client-bundle.ts  last part of `npm run build`: no RPC key in the public files
 supabase/
   migrations/          0001–0024, schema + Res. CVM 88 invariants in
@@ -2513,7 +2518,8 @@ supabase/
 1. Before coding, read the files involved — don't assume.
 2. Run `tsc --noEmit`, `npm run lint` and `npm test` at the end of each part;
    fix what shows up. Before a release, `npm run audit:prod` and
-   `npm run audit:all` must report 0 (see the README, "Dependency audit").
+   `npm run audit:all` must report 0 (see the README, "Dependency audit"), and
+   `npm run check:db-privileges` must pass, as it must after each migration.
 3. Run `npm run dev`/`build` to confirm it compiles and the routes respond
    without SSR/WebGL errors.
 4. **Local commit at the end of each part**, message in **English** in the

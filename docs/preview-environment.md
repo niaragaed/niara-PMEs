@@ -41,6 +41,7 @@ so that a later command can't reach the project by accident:
 ```bash
 npx supabase db push --linked
 npx supabase migration list --linked   # local and remote must match on every line
+npm run check:db-privileges            # must say that nothing is open (see "Check the privileges")
 npx supabase unlink
 ```
 
@@ -226,9 +227,29 @@ deployment keeps the values it was built with.
 ## Keeping it up to date
 
 - Apply each new migration to the preview project before opening a pull request that needs it.
+- After each migration, on each project, run `npm run check:db-privileges` (next section).
 - A migration that creates a table, or a function the server calls, must also grant it to
   `service_role` (see `0018`). Since `0022`, `anon` and `authenticated` get nothing by default.
 - To start over, delete the preview project and repeat this guide.
+
+## Check the privileges
+
+Required on every project after each migration, and on production before each release:
+
+```bash
+npx supabase link --project-ref <REF>
+npm run check:db-privileges
+npx supabase unlink
+```
+
+It only reads. It fails, and names each one, if `public`, `anon` or `authenticated` has any privilege on a
+table, column, view, sequence or function of schema `public`. It also fails if it can't connect, or finds
+nothing to check: only the line `none open to PUBLIC, anon or authenticated` is a pass.
+
+It exists because the migrations can't prevent every case. What role `supabase_admin` creates (some
+actions of the dashboard and some extensions) gets that role's own default privileges, which `postgres`
+can't change. Close what it names with
+`revoke all on <kind> <name> from public, anon, authenticated;`, as the role that owns the object.
 
 ## Apply to production
 
@@ -295,7 +316,9 @@ and `0020` doesn't remove it.
 | `0023` | Seventh query above | Three names. The first query then shows both tables with every value `true`, the fourth still returns no rows, and the fifth shows `save_onchain_window` with only `server` = `true` |
 | `0024` | Eighth query above | Two names. The first query then shows `rpc_usage` with every value `true`, the fourth still returns no rows, and the fifth shows `take_rpc_quota` with only `server` = `true` |
 
-Then open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
+Then run `npm run check:db-privileges` (above) against production. It must pass.
+
+Open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
 logo works. After `0021`, also sign in, open `/investir` as an investor and sign out.
 
 ### Rollback
