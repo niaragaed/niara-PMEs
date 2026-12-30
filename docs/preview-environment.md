@@ -151,7 +151,7 @@ The command asks for the value, so it doesn't end up in the shell history.
 | `SUPABASE_SERVICE_ROLE_KEY` | **Preview's own**, sensitive. Secret key of the preview project |
 | `NEXT_PUBLIC_SITE_URL` | **Preview's own.** `<PREVIEW_URL>`, without a trailing slash |
 | `NIARA_SOCIOS_EMAILS` | **Preview's own.** Only test emails |
-| `CRON_SECRET` | **Preview's own**, sensitive, a new random value. Optional: Vercel doesn't run the cron job on previews |
+| `CRON_SECRET` | **Preview's own**, sensitive, a new random value. Optional: the schedule in `vercel.json` starts inactive on previews |
 | `NIARA_ENV` | `demo` |
 | `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
 | `NEXT_PUBLIC_SEPOLIA_RPC_URL` | A Sepolia RPC for the browser. Preferably a separate key, so previews don't use up production's quota. Visitors can read it |

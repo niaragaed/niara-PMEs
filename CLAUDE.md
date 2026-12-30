@@ -1837,6 +1837,8 @@ connected wallet nor wagmi, and saved in `onchain_events`/`onchain_cursors` (mig
   `NEXT_PUBLIC_OFERTAS_ONCHAIN` plus every self-service one in the database, each from its own
   deploy block, in contiguous windows up to the **finalized** block. A window's events and cursors
   are saved together by `save_onchain_window()`; never save one without the other.
+- It runs every hour (`schedules` in `vercel.json`; `GET` with `Authorization: Bearer CRON_SECRET`).
+  Vercel doesn't retry a failed run and may start two at once: the next run continues from the cursors.
 - `ok: true` means "finalized reached and everything saved"; anything else is a 5xx with the reasons
   in `problems`. Never swallow an error on this path.
 - **The page never syncs** (`readOnChainActivity()`, `events.ts`): it reads the database, in pages
@@ -2269,7 +2271,7 @@ src/
                        screen; diagnostico/ is the internal read-only tool
     socios/page.tsx    restricted internal dashboard (see "/socios screen")
                        — email allowlist, never facing the investor
-    api/cron/sync-onchain/  scheduled sync of the Sepolia events
+    api/cron/sync-onchain/  hourly sync of the Sepolia events (Vercel Schedules, vercel.json)
     ativos/page.tsx    mock portfolio dashboard (see "/ativos screen") — not
                        to be confused with /investir (real)
     sobre/documentos/  docs + FAQ (see "/sobre/documentos and /sobre/contato")

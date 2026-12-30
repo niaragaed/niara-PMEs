@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GET } from "@/app/api/cron/sync-onchain/route";
 import { reset, state } from "./support/state";
@@ -38,4 +39,11 @@ test("/api/cron/sync-onchain only runs with the right secret", async (t) => {
 
   assert.equal((await call(`Bearer ${SECRET}`)).status, 503);
   assert.equal(reads, 1, "the accepted request did nothing");
+});
+
+test("vercel.json calls the sync every hour, the way the route accepts it", () => {
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  // Path schedules send POST by default, and the route only has GET. A leftover `crons` would run it twice.
+  assert.equal(config.crons, undefined);
+  assert.deepEqual(config.schedules, { "sync-onchain": { schedule: "0 * * * *", path: "/api/cron/sync-onchain", requestMethod: "GET" } });
 });
