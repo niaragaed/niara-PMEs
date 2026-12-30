@@ -35,16 +35,16 @@ const ABI_EVENTS: AbiEvent[] = EVENT_NAMES.map((eventName) => {
 
 /**
  * The block in which `address` got its code, by binary search with eth_getCode (about 24 calls, once
- * per offering). `null` if it had none yet at `atBlock`.
+ * per offering). `null` if it had none yet at `atBlock`. `after` is a block where it had none.
  */
-export async function findDeployBlock(rpc: RpcReader, address: `0x${string}`, atBlock: bigint): Promise<bigint | null> {
+export async function findDeployBlock(rpc: RpcReader, address: `0x${string}`, atBlock: bigint, after = BigInt(-1)): Promise<bigint | null> {
   const hasCode = async (blockNumber: bigint) => {
     const code = await rpc.call((client) => client.getCode({ address, blockNumber }));
     return code !== undefined && code !== "0x";
   };
   if (!(await hasCode(atBlock))) return null;
 
-  let without = BigInt(-1);
+  let without = after;
   let having = atBlock;
   while (having - without > BigInt(1)) {
     const middle = (without + having) / BigInt(2);
@@ -149,26 +149,38 @@ async function readWindow(rpc: RpcReader, offerings: `0x${string}`[], from: bigi
   return events;
 }
 
-/**
- * Reads the events of `offerings` from block `from` up to `limit` or as far as one window goes, and
- * returns where it stopped.
- */
-export async function readNextWindow(
+/** Reads one window with the current size, halving it for as long as the RPC says it is too much. */
+async function readSized(
   rpc: RpcReader,
   size: WindowSize,
   offerings: `0x${string}`[],
-  from: bigint,
-  limit: bigint,
-): Promise<{ to: bigint; events: OnChainEvent[] }> {
-  const last = from + BigInt(size.current) - BigInt(1);
-  const to = last < limit ? last : limit;
+  range: (blocks: bigint) => { from: bigint; to: bigint },
+): Promise<{ from: bigint; to: bigint; events: OnChainEvent[] }> {
+  const { from, to } = range(BigInt(size.current));
   const span = Number(to - from) + 1;
   try {
     const events = await readWindow(rpc, offerings, from, to);
     size.succeeded(span);
-    return { to, events };
+    return { from, to, events };
   } catch (error) {
     if (!isRangeError(error) || !size.shrink(span)) throw error;
-    return readNextWindow(rpc, size, offerings, from, limit);
+    return readSized(rpc, size, offerings, range);
   }
 }
+
+/**
+ * Reads the events of `offerings` from block `from` up to `limit` or as far as one window goes, and
+ * returns where it stopped (`to`).
+ */
+export const readNextWindow = (rpc: RpcReader, size: WindowSize, offerings: `0x${string}`[], from: bigint, limit: bigint) =>
+  readSized(rpc, size, offerings, (blocks) => {
+    const last = from + blocks - BigInt(1);
+    return { from, to: last < limit ? last : limit };
+  });
+
+/** The same, backwards: from block `to` down to `limit`. It stopped at `from`. */
+export const readPreviousWindow = (rpc: RpcReader, size: WindowSize, offerings: `0x${string}`[], limit: bigint, to: bigint) =>
+  readSized(rpc, size, offerings, (blocks) => {
+    const first = to - blocks + BigInt(1);
+    return { from: first > limit ? first : limit, to };
+  });

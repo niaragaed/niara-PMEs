@@ -17,8 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 };
 }
 
-// The page reads the saved Sepolia events and only the newest blocks from the RPC (never a sync, see
-// src/lib/web3/events.ts), with a time budget well below this.
+// The page reads the saved Sepolia events, and from the RPC only the blocks after them (never a sync,
+// see src/lib/web3/events.ts), with a time budget well below this.
 export const maxDuration = 60;
 
 // Internal area, not the same flow as /entrar (investor/issuer) — see

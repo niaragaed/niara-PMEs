@@ -15,7 +15,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatUnits } from "viem";
 import { formatBRL } from "@/lib/format";
-import { type ActivityEvent, getSummaryOnChain, type OnChainSummary, readOnChainActivity, type SyncStatus } from "@/lib/web3/events";
+import { type ActivityEvent, type OnChainSummary, readContractFacts, readOnChainActivity, summarize, type SyncStatus } from "@/lib/web3/events";
 import { safeErrorText } from "@/lib/web3/serverRpc";
 import { loadConfirmedOnChainOfferings } from "@/lib/web3/confirmedOfferings";
 import { linkExplorerSolanaTx, SOLANA_MBRL_DECIMALS, solanaExplorerAccountLink } from "@/lib/solana/config";
@@ -343,10 +343,10 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
   const dict = await getDictionary();
   const [onChainResult, solanaResult, investmentsResult, ...offchainResults] = await Promise.allSettled([
     (async () => {
-      const activity = await readOnChainActivity();
-      // Without the totals, the events are still worth showing.
-      const [summary] = await Promise.allSettled([getSummaryOnChain(activity.events, activity.offerings)]);
-      return { ...activity, summary };
+      const [activity, facts] = await Promise.allSettled([readOnChainActivity(), readContractFacts()]);
+      if (activity.status === "rejected") throw activity.reason;
+      // Without the contract facts there are no totals, but the events are still worth showing.
+      return { ...activity.value, facts };
     })(),
     readSolanaEvents(),
     listInvestments(),
@@ -363,13 +363,13 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
   let onChainSync: SyncStatus | null = null;
 
   if (onChainResult.status === "fulfilled") {
-    const { events, status, summary } = onChainResult.value;
+    const { events, status, facts } = onChainResult.value;
     onChainSync = status;
-    if (summary.status === "fulfilled") {
-      onChainSummary = summary.value;
+    if (facts.status === "fulfilled") {
+      onChainSummary = facts.value && summarize(events, facts.value);
       onChainFailed = false;
     } else {
-      console.error("[socios] failed to read the on-chain totals:", safeErrorText(summary.reason));
+      console.error("[socios] failed to read the on-chain totals:", safeErrorText(facts.reason));
     }
     transactions.push(...events.map((event) => onChainEventToTransaction(event, onChainSummary, dict)));
   } else {

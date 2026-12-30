@@ -2368,10 +2368,15 @@ export const en = {
       title: "Sepolia sync",
       lastSynced: (block: string, when: string) => `Events saved up to block ${block}, on ${when}.`,
       neverSynced: "No Sepolia block has been saved yet.",
-      behind: (blocks: string, hours: string) =>
-        `The sync is behind: ${blocks} finalized blocks (up to ${hours} h of activity) haven't been read. Their events are missing from the table and from the totals below. The next run continues from there.`,
-      notStarted: (offerings: string) => `Offerings the sync hasn't started reading yet: ${offerings}.`,
-      latestUnread: "The newest blocks couldn't be read right now, so the latest events may be missing.",
+      shownUpTo: (block: string) => `The newer ones come straight from the network, up to block ${block}.`,
+      missing: (from: string, to: string, when: string) =>
+        `Sepolia blocks ${from} to ${to}, since ${when}, are not on this page. Their events are missing from the table and from the totals below.`,
+      missingAfterSaved: (from: string, when: string) =>
+        `Sepolia blocks from ${from} on are not all on this page: the network couldn't be read. The block before them was saved on ${when}. Newer events may be missing from the table and from the totals below.`,
+      missingFrom: (from: string) =>
+        `Sepolia blocks from ${from} on are not all on this page: the network couldn't be read. Their events may be missing from the table and from the totals below.`,
+      offeringsNotRead: (offerings: string) =>
+        `Offerings not saved yet whose older blocks, since their publication, are not on this page: ${offerings}.`,
       unreadable: "The Sepolia events couldn't be read right now. They are missing from this page.",
       notFinalNote:
         'Events marked "Not final" come from the newest blocks. The network can still discard them, so they don\'t count in the totals.',

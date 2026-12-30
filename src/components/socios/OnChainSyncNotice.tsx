@@ -4,9 +4,9 @@ import { getDictionary } from "@/lib/i18n/server";
 
 // Explicit time zone: the server (Vercel) runs in UTC.
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-const SECONDS_PER_BLOCK = 12;
+const when = (iso: string) => dateFormatter.format(new Date(iso));
 
-/** How far the saved Sepolia events go, and a warning for everything that may be missing. `null` = unreadable. */
+/** How far the Sepolia events of the page go, and a warning only when some blocks are not on it. `null` = unreadable. */
 export async function OnChainSyncNotice({ status }: { status: SyncStatus | null }) {
   const dict = await getDictionary();
   const t = dict.partners.sync;
@@ -15,9 +15,10 @@ export async function OnChainSyncNotice({ status }: { status: SyncStatus | null 
   const warnings: string[] = [];
   if (!status) warnings.push(t.unreadable);
   else {
-    if (status.blocksBehind) warnings.push(t.behind(number(status.blocksBehind), number(Math.ceil((status.blocksBehind * SECONDS_PER_BLOCK) / 3600))));
-    if (status.offeringsNotStarted > 0) warnings.push(t.notStarted(number(status.offeringsNotStarted)));
-    if (!status.latestRead) warnings.push(t.latestUnread);
+    const { missing, lastSyncedAt, offeringsNotRead } = status;
+    if (missing && missing.to !== null && missing.since !== null) warnings.push(t.missing(number(missing.from), number(missing.to), when(missing.since)));
+    else if (missing) warnings.push(lastSyncedAt !== null ? t.missingAfterSaved(number(missing.from), when(lastSyncedAt)) : t.missingFrom(number(missing.from)));
+    if (offeringsNotRead > 0) warnings.push(t.offeringsNotRead(number(offeringsNotRead)));
   }
 
   return (
@@ -26,8 +27,9 @@ export async function OnChainSyncNotice({ status }: { status: SyncStatus | null 
       {status && (
         <p className="mt-2 text-on-military">
           {status.lastSyncedBlock !== null && status.lastSyncedAt !== null
-            ? t.lastSynced(number(status.lastSyncedBlock), dateFormatter.format(new Date(status.lastSyncedAt)))
+            ? t.lastSynced(number(status.lastSyncedBlock), when(status.lastSyncedAt))
             : t.neverSynced}
+          {status.shownUpTo !== null && ` ${t.shownUpTo(number(status.shownUpTo))}`}
         </p>
       )}
       {warnings.length > 0 && (

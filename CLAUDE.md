@@ -1841,9 +1841,14 @@ connected wallet nor wagmi, and saved in `onchain_events`/`onchain_cursors` (mig
   Vercel doesn't retry a failed run and may start two at once: the next run continues from the cursors.
 - `ok: true` means "finalized reached and everything saved"; anything else is a 5xx with the reasons
   in `problems`. Never swallow an error on this path.
-- **The page never syncs** (`readOnChainActivity()`, `events.ts`): it reads the database, in pages
-  (the API returns at most 1,000 rows), plus the blocks after finalized, which it marks "Not final"
-  and leaves out of the totals. `OnChainSyncNotice` shows the last saved block and what is missing.
+- **The page never syncs** (`readOnChainActivity()`, `events.ts`): each offering comes from the database
+  up to its own cursor and from the chain after it, so no block depends on when the last run was. An
+  event is final if its block is at or below `finalized`; the others are marked "Not final" and left
+  out of the totals. Read the live part first, then the cursors, then the events: any other order lets
+  a run that saves in between hide an event.
+- The live read is shared by every visit for 30 s (`src/lib/shared-cache.ts`) and stops at 10,000 blocks
+  or 100 requests. `OnChainSyncNotice` warns only when some blocks are not on the page, and says which.
+  It is not a warning about a late run: never add a tolerance to it.
 - 🔴 **viem puts the RPC URL, key included, in its error messages.** Log or return an RPC error only
   through `safeErrorText()` (`serverRpc.ts`), never the error object.
 
@@ -2420,7 +2425,9 @@ src/
                        see "/socios screen". Uses rpcReader.ts (retries, 429,
                        time budget), eventsCore.ts (one window of getLogs)
                        and eventsStore.ts (offerings, cursors, saves)
-    web3/events.ts     what /socios shows: saved events + not final ones
+    web3/events.ts     what /socios shows: saved events + the chain after each
+                       offering's cursor
+    shared-cache.ts    shared(): one result for every visitor for N seconds
     web3/format.ts     formatToken/formatEth/formatDeadline — on-chain value
                        formatting (bigint)
     web3/demoConstants.ts  fixed target/price/cap/shares/deadline of the 10

@@ -1,13 +1,16 @@
 import type { TestContext } from "node:test";
-import { encodeAbiParameters, encodeEventTopics, type AbiEvent } from "viem";
+import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, encodeFunctionResult, erc20Abi, type Abi, type AbiEvent, multicall3Abi } from "viem";
 import { ofertaCaptacaoAbi } from "@/lib/web3/abis/ofertaCaptacao";
 import { localServer } from "./local-server";
 
 export const address = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as `0x${string}`;
 export const hash = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as `0x${string}`;
+const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const hex = (n: number) => `0x${n.toString(16)}`;
 
 export type MockLog = { offering: string; block: number; tx: `0x${string}`; index: number; event?: string; args?: Record<string, unknown> };
+/** What a contract answers: one value per function, or a function of its arguments. */
+export type Contract = Record<string, unknown>;
 type Failure = { status?: number; headers?: Record<string, string>; code?: number; message?: string };
 type Call = { method: string; params: unknown[] };
 
@@ -19,10 +22,12 @@ export const FREE_PLAN_ERROR: Failure = {
 };
 
 /** A Sepolia RPC on 127.0.0.1 whose state the test can change at any time. */
-export async function mockChain(t: TestContext, initial: { head: number; finalized: number; deployed: Record<string, number>; logs?: MockLog[] }) {
+export async function mockChain(t: TestContext, initial: { head: number; finalized: number; deployed: Record<string, number>; logs?: MockLog[]; contracts?: Record<string, Contract> }) {
   const chain = {
     ...initial,
     logs: initial.logs ?? [],
+    /** By lowercase address. An unknown contract or function reverts. */
+    contracts: initial.contracts ?? {},
     /** The most blocks one eth_getLogs may ask for. */
     maxRange: Infinity,
     rangeError: FREE_PLAN_ERROR,
@@ -53,11 +58,34 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
     };
   };
 
+  const CONTRACT_ABI = [...ofertaCaptacaoAbi, ...erc20Abi] as unknown as Abi;
+  function callContract(to: string, data: `0x${string}`): `0x${string}` {
+    if (to.toLowerCase() === MULTICALL3) {
+      const [calls] = decodeFunctionData({ abi: multicall3Abi, data }).args as unknown as [{ target: string; callData: `0x${string}` }[]];
+      const results = calls.map(({ target, callData }) => {
+        try {
+          return { success: true, returnData: callContract(target, callData) };
+        } catch {
+          return { success: false, returnData: "0x" as const };
+        }
+      });
+      return encodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", result: results });
+    }
+    const { functionName, args = [] } = decodeFunctionData({ abi: CONTRACT_ABI, data });
+    const value = chain.contracts[to.toLowerCase()]?.[functionName];
+    if (value === undefined) throw new Error("execution reverted");
+    return encodeFunctionResult({ abi: CONTRACT_ABI, functionName, result: typeof value === "function" ? value(...args) : value });
+  }
+
   function answer({ method, params }: Call): unknown {
     if (method === "eth_blockNumber") return hex(chain.head);
     if (method === "eth_getBlockByNumber") {
       const number = params[0] === "finalized" ? chain.finalized : Number(params[0]);
       return { number: hex(number), hash: blockHash(number), timestamp: hex(1_700_000_000 + number), transactions: [], gasLimit: "0x1", gasUsed: "0x0", difficulty: "0x0", size: "0x1" };
+    }
+    if (method === "eth_call") {
+      const { to, data } = params[0] as { to: string; data: `0x${string}` };
+      return callContract(to, data);
     }
     if (method === "eth_getCode") {
       const block = params[1] === "latest" ? chain.head : Number(params[1]);

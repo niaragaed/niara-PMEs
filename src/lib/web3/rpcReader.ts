@@ -19,6 +19,14 @@ export class OutOfTimeError extends Error {
   }
 }
 
+/** The read used all the requests it may send. */
+export class RequestLimitError extends Error {
+  constructor(requests: number) {
+    super(`The read stopped at its limit of ${requests} requests`);
+    this.name = "RequestLimitError";
+  }
+}
+
 const MAX_RATE_LIMIT_WAITS = 10;
 const MAX_FAILURES = 5;
 const MAX_WAIT_MS = 32_000;
@@ -74,11 +82,13 @@ export type RpcReader = {
 /**
  * `paceMs` is the minimum time between the start of two requests. The Alchemy Free plan allows 300
  * compute units per second, five eth_getLogs, shared with everything else that uses the key.
+ * `maxRequests` counts every request sent, retries included.
  */
-export function createRpcReader({ budgetMs, paceMs, clock = realClock }: { budgetMs: number; paceMs: number; clock?: Clock }): RpcReader {
+export function createRpcReader({ budgetMs, paceMs, maxRequests = Infinity, clock = realClock }: { budgetMs: number; paceMs: number; maxRequests?: number; clock?: Clock }): RpcReader {
   const client = singleAttemptClient();
   const deadline = clock.now() + budgetMs;
   let nextStart = 0;
+  let requests = 0;
 
   const hasTimeFor = (ms: number) => clock.now() + ms <= deadline;
 
@@ -89,6 +99,8 @@ export function createRpcReader({ budgetMs, paceMs, clock = realClock }: { budge
       const pause = nextStart - clock.now();
       if (pause > 0) await clock.sleep(pause);
       if (!hasTimeFor(REQUEST_TIMEOUT_MS)) throw new OutOfTimeError();
+      if (requests >= maxRequests) throw new RequestLimitError(maxRequests);
+      requests += 1;
       nextStart = clock.now() + paceMs;
       try {
         return await request(client);

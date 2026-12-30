@@ -12,6 +12,7 @@ const state = (globalThis.__testState ??= {
   onGetUser: null,
   realSsr: false,
   admin: null,
+  cache: new Map(),
 });
 
 class RedirectError extends Error {
@@ -103,6 +104,19 @@ export const headers = async () => new Headers({ host: "test.local", "accept-lan
 
 // next/cache
 export const revalidatePath = () => {};
+/** Like the real one: results go through JSON, and an expired one is still returned while it is read again. */
+export const unstable_cache = (read, keyParts, { revalidate }) => async (...args) => {
+  const key = JSON.stringify([keyParts, args]);
+  const refresh = async () => {
+    const result = await read(...args);
+    state.cache.set(key, { body: JSON.stringify(result), at: Date.now() });
+    return result;
+  };
+  const entry = state.cache.get(key);
+  if (!entry) return refresh();
+  if (Date.now() - entry.at > revalidate * 1000) refresh().catch(() => {});
+  return JSON.parse(entry.body);
+};
 
 // next/navigation
 export const useRouter = () => ({ push: () => {}, refresh: () => {} });

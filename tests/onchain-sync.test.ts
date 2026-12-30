@@ -1,57 +1,30 @@
 import assert from "node:assert/strict";
 import { before, test, type TestContext } from "node:test";
-import { renderToStaticMarkup } from "react-dom/server";
 import { GET } from "@/app/api/cron/sync-onchain/route";
-import { OnChainSyncNotice } from "@/components/socios/OnChainSyncNotice";
 import { en } from "@/lib/i18n/en";
 import { describeOnChainError } from "@/lib/web3/errors";
 import { readOnChainActivity } from "@/lib/web3/events";
-import { syncOnChainEvents, type SyncOptions } from "@/lib/web3/eventsSync";
 import { publicClient } from "@/lib/web3/serverRpc";
-import { address, hash, mockChain, type MockLog } from "./support/chain";
+import { address, hash } from "./support/chain";
 import { databaseClient, migratedDatabase, type Database } from "./support/database";
-import { reset, state } from "./support/state";
+import { state } from "./support/state";
+import { names, SECRET, TOKEN, visit, world } from "./support/world";
 
 // The real sync against a real Postgres (PGlite, with the real migrations) and a local Sepolia RPC.
 
-const [A, B, C, TOKEN] = [address(0xa1), address(0xb1), address(0xc1), address(0xd1)];
-const SECRET = "test-cron-secret";
+const [A, B, C] = [address(0xa1), address(0xb1), address(0xc1)];
 
 let db: Database;
 before(async (t) => {
   db = await migratedDatabase(t as TestContext);
 });
 
-type Hook = Parameters<typeof databaseClient>[1];
-type ChainState = Parameters<typeof mockChain>[1];
-
-async function setup(t: TestContext, chainState: ChainState, { configured = [A], hook }: { configured?: string[]; hook?: Hook } = {}) {
-  reset();
-  await db.exec("truncate onchain_events, onchain_cursors, offerings, issuers cascade");
-  const printed: string[] = [];
-  for (const method of ["log", "info", "warn", "error"] as const) {
-    t.mock.method(console, method, (...args: unknown[]) => printed.push(args.map((arg) => (arg instanceof Error ? `${arg.stack}` : typeof arg === "string" ? arg : JSON.stringify(arg))).join(" ")));
-  }
-  const chain = await mockChain(t, chainState);
-  const configure = (offerings: string[]) => (process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN = offerings.map((offering) => `${TOKEN}:${offering}`).join(";"));
-  configure(configured);
-  process.env.SEPOLIA_RPC_URL = chain.url;
-  process.env.CRON_SECRET = SECRET;
-  state.admin = databaseClient(db, hook);
-
-  // Time passes only when the sync waits, or when a test says so.
-  const time = { now: 0 };
-  const clock = { now: () => time.now, sleep: async (ms: number) => void (time.now += ms) };
-  const sync = (options: Partial<SyncOptions> = {}) =>
-    syncOnChainEvents({ admin: state.admin as SyncOptions["admin"], budgetMs: 3_600_000, whenAnotherRunIsFaster: "stop", clock, ...options });
-  return { chain, configure, printed, time, sync };
-}
+const setup = (t: TestContext, chainState: Parameters<typeof world>[2], { configured = [A], hook }: Partial<Parameters<typeof world>[3]> = {}) => world(t, db, chainState, { configured, hook });
 
 const cursors = async () =>
   Object.fromEntries((await db.query<{ a: string; n: number }>("select offering_address as a, last_synced_block as n from onchain_cursors")).rows.map(({ a, n }) => [a, Number(n)]));
 const savedEvents = async () =>
   (await db.query<{ e: string }>("select offering_address || ' ' || block_number || ' ' || log_index as e from onchain_events order by block_number, log_index")).rows.map(({ e }) => e);
-const names = (logs: MockLog[]) => [...logs].sort((a, b) => a.block - b.block || a.index - b.index).map((log) => `${log.offering} ${log.block} ${log.index}`);
 const cron = async () => {
   const response = await GET(new Request("https://site.test/api/cron/sync-onchain", { headers: { authorization: `Bearer ${SECRET}` } }));
   return { status: response.status, body: await response.json() };
@@ -236,7 +209,7 @@ test("a reorg after the finalized block leaves no false event", async (t) => {
   const { chain, sync } = await setup(t, { head: 200, finalized: 100, deployed: { [A]: 1 }, logs: [kept, dropped] });
   await sync();
   assert.deepEqual([await savedEvents(), await cursors()], [names([kept]), { [A]: 100 }]);
-  const shown = async () => (await readOnChainActivity()).events.map((e) => [Number(e.blockNumber), e.final]);
+  const shown = async () => (await visit()).shown;
   assert.deepEqual(await shown(), [[90, true], [150, false]]);
 
   // The network drops that block; the transaction lands in another one.
@@ -355,34 +328,6 @@ test("more than 1,000 events and offerings: none is cut off by the API row limit
   assert.deepEqual([events.length, new Set(events.map((e) => e.txHash)).size], [2_500, 2_500]);
   assert.equal(status.lastSyncedBlock, 5_000);
   assert.equal(chain.read.length, 0);
-});
-
-test("/socios reads only the newest blocks, never syncs, and says what is missing", async (t) => {
-  const logs = [{ offering: A, block: 500, tx: hash(1), index: 0 }, { offering: A, block: 1_500, tx: hash(2), index: 0 }, { offering: A, block: 5_050, tx: hash(3), index: 0 }];
-  const { chain, sync, configure } = await setup(t, { head: 1_100, finalized: 1_000, deployed: { [A]: 1, [B]: 1 }, logs });
-  await sync();
-  chain.finalized = 5_000;
-  chain.head = 5_100;
-  chain.read.length = 0;
-  configure([A, B]);
-  const before = await cursors();
-  const { events, status } = await readOnChainActivity();
-  // Block 1,500 is final but not saved: it is counted as missing, not shown as if it didn't exist.
-  assert.deepEqual(events.map((e) => [Number(e.blockNumber), e.final]), [[500, true], [5_050, false]]);
-  assert.deepEqual({ ...status, lastSyncedAt: typeof status.lastSyncedAt }, { lastSyncedBlock: 1_000, lastSyncedAt: "string", blocksBehind: 4_000, offeringsNotStarted: 1, latestRead: true });
-  assert.deepEqual([chain.coverage(A), await cursors()], [[5_001, 5_100], before]);
-
-  const html = async (value: typeof status | null) => renderToStaticMarkup(await OnChainSyncNotice({ status: value })).replaceAll("&#x27;", "'");
-  const text = en.partners.sync;
-  const behind = await html(status);
-  assert.ok(behind.includes('role="alert"') && behind.includes(text.behind("4.000", "14")) && behind.includes(text.notStarted("1")) && behind.includes("1.000"), behind);
-  assert.ok(!(await html({ ...status, blocksBehind: 0, offeringsNotStarted: 0 })).includes('role="alert"'));
-  assert.ok((await html(null)).includes(text.unreadable));
-
-  chain.refuse = () => ({ status: 401, message: "Must be authenticated!" });
-  const offline = await readOnChainActivity();
-  assert.deepEqual([offline.events.length, offline.status.blocksBehind, offline.status.latestRead], [1, null, false]);
-  assert.ok((await html(offline.status)).includes(text.latestUnread));
 });
 
 test("the cron answers 200 only when everything is saved, and 5xx otherwise", async (t) => {

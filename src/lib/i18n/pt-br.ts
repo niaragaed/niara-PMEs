@@ -2373,10 +2373,15 @@ export const pt = {
       title: "Sincronização da Sepolia",
       lastSynced: (block: string, when: string) => `Eventos salvos até o bloco ${block}, em ${when}.`,
       neverSynced: "Nenhum bloco da Sepolia foi salvo ainda.",
-      behind: (blocks: string, hours: string) =>
-        `A sincronização está atrasada: ${blocks} blocos finalizados (até ${hours} h de atividade) ainda não foram lidos. Os eventos deles não aparecem na tabela nem nos totais abaixo. A próxima execução continua desse ponto.`,
-      notStarted: (offerings: string) => `Ofertas que a sincronização ainda não começou a ler: ${offerings}.`,
-      latestUnread: "Não foi possível ler os blocos mais novos agora, então os últimos eventos podem estar faltando.",
+      shownUpTo: (block: string) => `Os mais novos vêm direto da rede, até o bloco ${block}.`,
+      missing: (from: string, to: string, when: string) =>
+        `Os blocos ${from} a ${to} da Sepolia, desde ${when}, não estão nesta página. Os eventos deles não aparecem na tabela nem nos totais abaixo.`,
+      missingAfterSaved: (from: string, when: string) =>
+        `Nem todos os blocos da Sepolia a partir do ${from} estão nesta página: não foi possível ler a rede. O bloco anterior a eles foi salvo em ${when}. Eventos mais novos podem faltar na tabela e nos totais abaixo.`,
+      missingFrom: (from: string) =>
+        `Nem todos os blocos da Sepolia a partir do ${from} estão nesta página: não foi possível ler a rede. Os eventos deles podem faltar na tabela e nos totais abaixo.`,
+      offeringsNotRead: (offerings: string) =>
+        `Ofertas ainda não salvas cujos blocos mais antigos, desde a publicação, não estão nesta página: ${offerings}.`,
       unreadable: "Não foi possível ler os eventos da Sepolia agora. Eles não aparecem nesta página.",
       notFinalNote:
         'Eventos marcados como "Não definitivo" vêm dos blocos mais novos. A rede ainda pode descartá-los, por isso não entram nos totais.',

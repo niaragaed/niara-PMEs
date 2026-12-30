@@ -21,6 +21,8 @@ type State = {
   realSsr: boolean;
   /** Replaces the in-memory admin client, e.g. with one over a real Postgres (support/database.ts). */
   admin: unknown;
+  /** What unstable_cache holds, shared by every server instance. */
+  cache: Map<string, unknown>;
 };
 
 const empty = (): State => ({
@@ -33,6 +35,7 @@ const empty = (): State => ({
   onGetUser: null,
   realSsr: false,
   admin: null,
+  cache: new Map(),
 });
 
 const holder = globalThis as unknown as { __testState?: State };
