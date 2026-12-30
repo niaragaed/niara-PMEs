@@ -369,10 +369,24 @@ protects them), `SUPABASE_SERVICE_ROLE_KEY` (secret, bypasses RLS),
 `DATABASE_URL` / `DIRECT_URL` (Postgres via the pooler), `NIARA_ENV=demo` (marks
 `is_demo=true` on written rows), `NIARA_PAYMENT_ADAPTER` / `NIARA_KYC_ADAPTER` /
 `NIARA_CHAIN_ADAPTER` (only `"mock"` exists today; see "Ports & adapters"
-below). `NEXT_PUBLIC_SEPOLIA_RPC_URL` (optional, for the wagmi connection; see
-"`/perfil` screen") predates this backend and is independent of it; it is only for the
-browser, and every visitor can read it. The server's Sepolia reads use `SEPOLIA_RPC_URL`
-(secret, no fallback; `src/lib/web3/serverRpc.ts`).
+below). `SEPOLIA_RPC_URL` (secret, no fallback; `src/lib/web3/serverRpc.ts`) is the site's only
+Sepolia RPC; the browser uses it through `/api/rpc/sepolia` (see "Sepolia reads of the browser").
+
+### Sepolia reads of the browser (`/api/rpc/sepolia`)
+
+🔴 **No RPC URL in a `NEXT_PUBLIC_` variable, ever.** Next.js copies those into the browser code, so
+every visitor could read the Alchemy key and spend its quota (the site shipped one until 2026-12-30).
+wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the server.
+
+- The route forwards only the methods and parameters in its `METHODS` list, which is what the site's
+  client code calls. New client code that needs another read must add it there, with its parameters.
+  Writes never pass through it: the visitor's wallet sends them through its own RPC.
+- It refuses a request from another origin, a body over 64 KB and a batch over 20 calls.
+- `take_rpc_quota()` (migration 0024) counts the calls of each visitor, per minute and per day, for every
+  server instance (`src/lib/web3/rpcQuota.ts`). It stores a keyed hash of the IP that changes every day,
+  never the IP. If the count fails, the read is refused.
+- `npm run build` ends with `scripts/check-client-bundle.ts`, which fails if an RPC URL with a key is in a
+  file that a browser can download.
 
 ### Ports & adapters: payment, KYC and on-chain issuance are mocks
 
@@ -424,6 +438,7 @@ or investor) before summing, never in JS.
   `deploy_block` to `last_synced_block` was read) and `onchain_events` (key `(tx_hash, log_index)`).
   `save_onchain_window()` saves a window's events and moves its cursors in one transaction, and refuses
   (`PT409`) if another run moved a cursor first. The tables of `0012`–`0014` are kept, unused by new code.
+- **`0024_rpc_quota.sql`**: `rpc_usage` and `take_rpc_quota()`, see "Sepolia reads of the browser" above.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -886,10 +901,8 @@ copied/adapted from `niara-site`):
   `connectors: [injected()]`, `storage: createStorage({ storage: cookieStorage })`
   and `ssr: true`, which lets the connection state hydrate on the server via a
   cookie (avoids a "disconnected" flash on the first render). `transports` uses
-  `http(process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL)`; without that env var (not
-  committed, `.env*` is already in `.gitignore`), it falls back to the default
-  public RPC of the `sepolia` definition in `wagmi/chains`; there is no hardcoded
-  secret anywhere.
+  the site's own `/api/rpc/sepolia`, never an RPC URL (see "Sepolia reads of the
+  browser").
 - `providers.tsx` (`"use client"`): `WagmiProvider` + `QueryClientProvider`
   (`@tanstack/react-query`, required internally by wagmi to cache the read
   hooks). Mounted in the root layout (`src/app/layout.tsx`, which is `async` for
@@ -1545,20 +1558,15 @@ assume the first explanation):
   click, not let it through). The same defect had shown up minutes earlier as
   `metaMaxima=0` being displayed as the offering's "zero capacity": the same class
   of bug, two symptoms.
-- **Why the read failed/lagged**: `NEXT_PUBLIC_SEPOLIA_RPC_URL` wasn't
-  configured; at the time, every read in this app (client and server, the same variable, see
-  `config.ts`/`eventsCore.ts`) fell back to `viem/chains`' default public Sepolia
-  RPC (`https://11155111.rpc.thirdweb.com`), subject to rate limits, completely
-  unrelated to `niara-contracts-PMEs`'s `SEPOLIA_RPC_URL` (without
-  `NEXT_PUBLIC_`): a different variable, file and purpose, despite the similar
-  name.
+- **Why the read failed/lagged**: no RPC was configured; at the time, every read in this app
+  (client and server) then fell back to `viem/chains`' default public Sepolia RPC
+  (`https://11155111.rpc.thirdweb.com`), which has rate limits. (The `SEPOLIA_RPC_URL` of
+  `niara-contracts-PMEs` is another variable, for its own commands.)
 
 **Fix, on three fronts**:
 
-1. **`NEXT_PUBLIC_SEPOLIA_RPC_URL` configured** (`.env.local`/`.env.example`, see
-   the comment there); it fixes the root cause of slow/unstable reads. Still
-   optional in code (it never breaks without it), but it must never be missing in
-   production.
+1. **An RPC with a key configured**; it fixes the root cause of slow/unstable reads. Today that is
+   `SEPOLIA_RPC_URL`, for the server and the browser, and there is no fallback to a public RPC.
 2. **A strict gate, the same principle as `useAuthorizedIssuer`** (which since
    sub-step 1 of Phase 3 already separates "the chain said no" from "I couldn't
    ask", see "`/empresa/ofertas` screen" above): `useOnChainOfferingTerms` and
@@ -2276,6 +2284,7 @@ src/
                        screen; diagnostico/ is the internal read-only tool
     socios/page.tsx    restricted internal dashboard (see "/socios screen")
                        — email allowlist, never facing the investor
+    api/rpc/sepolia/   the browser's Sepolia reads (see "Sepolia reads of the browser")
     api/cron/sync-onchain/  hourly sync of the Sepolia events (Vercel Schedules, vercel.json)
     ativos/page.tsx    mock portfolio dashboard (see "/ativos screen") — not
                        to be confused with /investir (real)
@@ -2421,6 +2430,8 @@ src/
                        networks), allowlisted reads
     web3/serverRpc.ts  the server's Sepolia client (SEPOLIA_RPC_URL) and
                        safeErrorText(), which keeps the URL out of errors
+    web3/rpcQuota.ts   how many Sepolia reads one visitor may make, see
+                       "Sepolia reads of the browser"
     web3/eventsSync.ts syncOnChainEvents(): the only sync (cron + backfill),
                        see "/socios screen". Uses rpcReader.ts (retries, 429,
                        time budget), eventsCore.ts (one window of getLogs)
@@ -2464,8 +2475,9 @@ scripts/
   seed-demo.ts         `npm run seed:demo` — see "Demo seed"
   backfill-onchain-cache.ts  `npm run backfill:onchain` — the same
                        sync as the cron, without its time limit
+  check-client-bundle.ts  last part of `npm run build`: no RPC key in the public files
 supabase/
-  migrations/          0001–0023, schema + Res. CVM 88 invariants in
+  migrations/          0001–0024, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 
@@ -2573,9 +2585,7 @@ submission — see "Language" for what deliberately stayed in Portuguese.
   without aligning first — they stay 100% mock demos by deliberate decision,
   not a technical limitation.
 - The wallet connection (`/perfil`, see "4. Wallet") is real, but read-only
-  (address/network/native balance on Sepolia). `NEXT_PUBLIC_SEPOLIA_RPC_URL` is
-  optional in code (falls back to `wagmi/chains`' default public RPC), but must
-  never be missing in production (see the `/investir/onchain` incidents).
+  (address/network/native balance on Sepolia).
   **Linking** that address to the account in the database (`wallet_address`) is
   real since the Supabase backend, but it's a persistence layer separate from
   the MetaMask connection itself.

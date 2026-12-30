@@ -42,7 +42,8 @@ npm run seed:demo # issuer account + active offering + investor account ready fo
 ```
 
 `npm run build` and `npm start` stop with a message naming the variable when the Supabase URL or anon
-key is missing.
+key is missing. The build also stops if an RPC URL with a key is in a file that visitors download
+(`scripts/check-client-bundle.ts`).
 
 Vercel previews use their own Supabase project, never production's: see
 [`docs/preview-environment.md`](./docs/preview-environment.md).

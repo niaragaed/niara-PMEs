@@ -11,7 +11,7 @@ const hex = (n: number) => `0x${n.toString(16)}`;
 export type MockLog = { offering: string; block: number; tx: `0x${string}`; index: number; event?: string; args?: Record<string, unknown> };
 /** What a contract answers: one value per function, or a function of its arguments. */
 export type Contract = Record<string, unknown>;
-type Failure = { status?: number; headers?: Record<string, string>; code?: number; message?: string };
+type Failure = { status?: number; headers?: Record<string, string>; code?: number; message?: string; data?: string };
 type Call = { method: string; params: unknown[] };
 
 // What Alchemy answered in production on the Free plan.
@@ -28,6 +28,8 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
     logs: initial.logs ?? [],
     /** By lowercase address. An unknown contract or function reverts. */
     contracts: initial.contracts ?? {},
+    /** Transaction hash -> its block. */
+    mined: {} as Record<string, number>,
     /** The most blocks one eth_getLogs may ask for. */
     maxRange: Infinity,
     rangeError: FREE_PLAN_ERROR,
@@ -61,7 +63,9 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
   const CONTRACT_ABI = [...ofertaCaptacaoAbi, ...erc20Abi] as unknown as Abi;
   function callContract(to: string, data: `0x${string}`): `0x${string}` {
     if (to.toLowerCase() === MULTICALL3) {
-      const [calls] = decodeFunctionData({ abi: multicall3Abi, data }).args as unknown as [{ target: string; callData: `0x${string}` }[]];
+      const call = decodeFunctionData({ abi: multicall3Abi, data });
+      if (call.functionName === "getEthBalance") return hash(5);
+      const [calls] = call.args as unknown as [{ target: string; callData: `0x${string}` }[]];
       const results = calls.map(({ target, callData }) => {
         try {
           return { success: true, returnData: callContract(target, callData) };
@@ -79,6 +83,11 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
 
   function answer({ method, params }: Call): unknown {
     if (method === "eth_blockNumber") return hex(chain.head);
+    if (method === "eth_gasPrice") return hex(1_000_000_000);
+    if (method === "eth_getTransactionReceipt") {
+      const block = chain.mined[params[0] as string];
+      return block === undefined ? null : { transactionHash: params[0], blockNumber: hex(block), blockHash: blockHash(block), status: "0x1", logs: [], transactionIndex: "0x0", gasUsed: "0x1", cumulativeGasUsed: "0x1", type: "0x2" };
+    }
     if (method === "eth_getBlockByNumber") {
       const number = params[0] === "finalized" ? chain.finalized : Number(params[0]);
       return { number: hex(number), hash: blockHash(number), timestamp: hex(1_700_000_000 + number), transactions: [], gasLimit: "0x1", gasUsed: "0x0", difficulty: "0x0", size: "0x1" };
@@ -109,8 +118,8 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
       if (Number(toBlock) - Number(fromBlock) + 1 > chain.maxRange) failure = chain.rangeError;
     }
     if (!failure) return { body: { jsonrpc: "2.0", id, result: answer(call) } };
-    const { status, headers, code = status, message = "refused" } = failure;
-    return { status, headers, body: { jsonrpc: "2.0", id, error: { code, message } } };
+    const { status, headers, code = status, message = "refused", data } = failure;
+    return { status, headers, body: { jsonrpc: "2.0", id, error: { code, message, data } } };
   }
 
   const server = await localServer(t, ({ body }) => {

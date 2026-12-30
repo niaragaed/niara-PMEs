@@ -340,10 +340,9 @@ test("the cron answers 200 only when everything is saved, and 5xx otherwise", as
   assert.deepEqual(await cron(), { status: 503, body: { ...done, ok: false, from: null, to: null, finalized: 150, blocksBehind: 50, windows: 0, newEvents: 0, problems: ["connection lost"] } });
 });
 
-test("without SEPOLIA_RPC_URL the sync fails naming it, and doesn't use the public variable", async (t) => {
+test("without SEPOLIA_RPC_URL the sync fails naming it, and doesn't use a public RPC", async (t) => {
   const { chain } = await setup(t, { head: 200, finalized: 100, deployed: { [A]: 1 } });
-  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL = chain.url;
-  t.after(() => delete process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL);
+  const fetched = t.mock.method(globalThis, "fetch");
   for (const value of [undefined, "", "  "]) {
     if (value === undefined) delete process.env.SEPOLIA_RPC_URL;
     else process.env.SEPOLIA_RPC_URL = value;
@@ -351,7 +350,7 @@ test("without SEPOLIA_RPC_URL the sync fails naming it, and doesn't use the publ
     assert.deepEqual([status, body.ok], [503, false]);
     assert.match(body.problems[0], /^Missing environment variable: SEPOLIA_RPC_URL/);
   }
-  assert.equal(chain.calls.length, 0);
+  assert.deepEqual([chain.calls.length, fetched.mock.callCount()], [0, 0]);
 });
 
 test("the RPC URL and its key never reach a log or an answer", async (t) => {

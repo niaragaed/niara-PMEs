@@ -72,14 +72,14 @@ test("with the real @supabase/ssr: an expired session is refreshed and rewritten
   assert.equal(forwardedCookie(response), `sb-127-auth-token=${written!.value}; niara_locale=pt`);
 });
 
-test("the matcher covers every page and API route, and skips static files", () => {
+test("the matcher covers every page and API route except the Sepolia reads, and skips static files", () => {
   const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url, nextConfig: {} });
   const covered = [
     "/", "/entrar", "/entrar?intent=captacao", "/cadastro", "/conta?onboarding=1", "/perfil", "/ativos", "/investir", "/investir/abc",
     "/investir/onchain?rede=solana", "/empresa/ofertas", "/empresa/ofertas/abc/publicar", "/negociar/token-pmes", "/negociar/oferta/abc",
     "/socios", "/api/cron/sync-onchain", "/robots.txt", "/sitemap.xml", "/perfil.pngx", "/_next/data/build/perfil.json",
   ];
-  const skipped = ["/_next/static/chunks/a.js", "/_next/image?url=x", "/favicon.ico", "/niara-pme-logo.png", "/negociar/pmes/x/banner.jpg", "/a.svg", "/a.webp", "/a.gif", "/a.jpeg"];
+  const skipped = ["/api/rpc/sepolia", "/_next/static/chunks/a.js", "/_next/image?url=x", "/favicon.ico", "/niara-pme-logo.png", "/negociar/pmes/x/banner.jpg", "/a.svg", "/a.webp", "/a.gif", "/a.jpeg"];
   assert.deepEqual(covered.filter((url) => !matches(url)), []);
   assert.deepEqual(skipped.filter(matches), []);
 });

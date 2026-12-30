@@ -189,7 +189,8 @@ know to be false.
 - `wagmi@^3.7.4` + `viem@^2.55.8` + `@tanstack/react-query@^5.101.4` (`package.json`).
 - A single config in `src/lib/web3/config.ts`: `createConfig({ chains: [sepolia], connectors:
   [injected()], storage: cookieStorage, ssr: true, transports: { [sepolia.id]:
-  http(NEXT_PUBLIC_SEPOLIA_RPC_URL) } })`. A single network (Sepolia).
+  http(...) } })`. A single network (Sepolia). (The browser's reads have since moved to
+  `/api/rpc/sepolia`, see CLAUDE.md.)
 - Mounted in `src/app/providers.tsx` (`WagmiProvider` + `QueryClientProvider`), in the root
   layout — available on any route, not only `/perfil`.
 - `src/components/web3/ConnectWallet.tsx`: connect/disconnect/switch network — **no call to
