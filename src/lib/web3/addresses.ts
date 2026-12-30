@@ -45,6 +45,16 @@ function parseOfferings(value: string | undefined): OnChainOfferingAddresses[] {
     .filter((pair): pair is OnChainOfferingAddresses => Boolean(pair.token && pair.offering));
 }
 
+/** The configured offerings, for the event sync: throws if a pair is malformed instead of ignoring it. */
+export function configuredOfferings(): OnChainOfferingAddresses[] {
+  const value = process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN;
+  const offerings = parseOfferings(value);
+  if (offerings.length !== (value ?? "").split(";").filter((pair) => pair.trim()).length) {
+    throw new Error("NEXT_PUBLIC_OFERTAS_ONCHAIN has an invalid pair: each one must be token:offering, both 0x addresses");
+  }
+  return offerings;
+}
+
 /**
  * Reads the `MockBRL` address and the list of offerings from the `NEXT_PUBLIC_*` environment
  * variables. Returns `null` (never throws) when `MockBRL` is missing/malformed or the offering list

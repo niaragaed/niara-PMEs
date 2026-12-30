@@ -1,14 +1,16 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { getEventsOnChain } from "@/lib/web3/events";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { syncOnChainEvents } from "@/lib/web3/eventsSync";
+import { safeErrorText } from "@/lib/web3/serverRpc";
 
-// Endpoint fired by Vercel Cron (see vercel.json) to keep the /socios on-chain cache up to date,
-// without depending on someone visiting the page. Reuses the SAME incremental function the page
-// already uses (getEventsOnChain) — it already respects the per-run block cap (the per-run limit
-// in events.ts), so even with a large backlog (e.g. the cron was down for a while) this route
-// never hits the timeout: it only advances as far as it can and, if anything is left, the next
-// cron run picks up where it stopped.
-export const maxDuration = 60;
+// Called by the schedule in vercel.json. Saves the Sepolia events of every offering up to
+// the finalized block (src/lib/web3/eventsSync.ts). A run that doesn't get there answers 503 and the
+// next one continues where it stopped.
+export const maxDuration = 300;
+
+// The rest of maxDuration is for the cold start and the answer.
+const BUDGET_MS = 280_000;
 
 function authorized(request: Request): boolean {
   const auth = request.headers.get("authorization");
@@ -24,10 +26,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const events = await getEventsOnChain();
-    return NextResponse.json({ ok: true, totalEventosNoCache: events.length });
+    const report = await syncOnChainEvents({ admin: createAdminClient(), budgetMs: BUDGET_MS, whenAnotherRunIsFaster: "stop" });
+    // Only text built from the report: an error object could carry the RPC URL and its key.
+    const line = `[cron/sync-onchain] ${JSON.stringify(report)}`;
+    if (report.ok) console.log(line);
+    else console.error(line);
+    return NextResponse.json(report, { status: report.ok ? 200 : 503 });
   } catch (error) {
-    console.error("[cron/sync-onchain] sync failed:", error);
-    return NextResponse.json({ ok: false, error: String(error) }, { status: 500 });
+    const problem = safeErrorText(error);
+    console.error(`[cron/sync-onchain] ${problem}`);
+    return NextResponse.json({ ok: false, problems: [problem] }, { status: 500 });
   }
 }

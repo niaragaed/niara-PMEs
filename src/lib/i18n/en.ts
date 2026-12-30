@@ -2362,6 +2362,19 @@ export const en = {
       colLink: "Link",
       viewOnChain: "View on chain",
       empty: "No activity yet.",
+      notFinal: "Not final",
+    },
+    sync: {
+      title: "Sepolia sync",
+      lastSynced: (block: string, when: string) => `Events saved up to block ${block}, on ${when}.`,
+      neverSynced: "No Sepolia block has been saved yet.",
+      behind: (blocks: string, hours: string) =>
+        `The sync is behind: ${blocks} finalized blocks (up to ${hours} h of activity) haven't been read. Their events are missing from the table and from the totals below. The next run continues from there.`,
+      notStarted: (offerings: string) => `Offerings the sync hasn't started reading yet: ${offerings}.`,
+      latestUnread: "The newest blocks couldn't be read right now, so the latest events may be missing.",
+      unreadable: "The Sepolia events couldn't be read right now. They are missing from this page.",
+      notFinalNote:
+        'Events marked "Not final" come from the newest blocks. The network can still discard them, so they don\'t count in the totals.',
     },
     activity: {
       investorSignup: "Investor sign-up",

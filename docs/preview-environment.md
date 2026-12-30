@@ -154,7 +154,8 @@ The command asks for the value, so it doesn't end up in the shell history.
 | `CRON_SECRET` | **Preview's own**, sensitive, a new random value. Optional: Vercel doesn't run the cron job on previews |
 | `NIARA_ENV` | `demo` |
 | `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
-| `NEXT_PUBLIC_SEPOLIA_RPC_URL` | A Sepolia RPC. Preferably a separate key, so previews don't use up production's quota |
+| `NEXT_PUBLIC_SEPOLIA_RPC_URL` | A Sepolia RPC for the browser. Preferably a separate key, so previews don't use up production's quota. Visitors can read it |
+| `SEPOLIA_RPC_URL` | **Preview's own**, sensitive. A Sepolia RPC for the server, with a key that isn't in any `NEXT_PUBLIC_` variable. Without it `/socios` shows no Sepolia events and publishing on Sepolia can't be confirmed |
 | `NEXT_PUBLIC_MOCKBRL_ADDRESS`, `NEXT_PUBLIC_OFERTAS_ONCHAIN`, `NEXT_PUBLIC_ORQUESTRADOR_ADDRESS` | Same as production: public testnet addresses |
 | `DATABASE_URL`, `DIRECT_URL` | Don't set. The site doesn't read them, and production's must not be in Preview |
 

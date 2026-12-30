@@ -15,6 +15,7 @@ import {
   UserRejectedRequestError,
 } from "viem";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { MissingRpcUrlError, safeErrorText } from "./serverRpc";
 
 // Custom error names (Solidity `error X()`) -> message, in the dictionary (chainErrors.evm.custom).
 // Names checked directly against niara-contracts-PMEs/src/captacao/OfertaCaptacao.sol,
@@ -48,11 +49,14 @@ export type EvmErrorMessages = Dictionary["chainErrors"]["evm"];
  */
 export function describeOnChainError(error: unknown, messages: EvmErrorMessages): string {
   const custom: Record<string, string> = messages.custom;
-  // 🔴 Always log the ORIGINAL, raw error before any translation — real incident: a decodable
+  // 🔴 Always log the ORIGINAL error before any translation — real incident: a decodable
   // revert was being classified as "RPC down" (see the revert block below), and the translated
   // message alone hid the real cause until someone looked at the browser's Network tab. Never
-  // remove this log without an equivalent way of inspecting the raw error.
-  console.error("[describeOnChainError] original error:", error);
+  // remove this log without an equivalent way of inspecting the original error. As text, not as an
+  // object: this also runs on the server, and viem's errors carry the RPC URL with its key.
+  console.error("[describeOnChainError] original error:", safeErrorText(error));
+
+  if (error instanceof MissingRpcUrlError) return messages.rpcUnavailable;
 
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError)) {
@@ -94,9 +98,9 @@ export function describeOnChainError(error: unknown, messages: EvmErrorMessages)
       return messages.rpcUnavailable;
     }
 
-    return error.shortMessage ?? error.message;
+    return safeErrorText(error.shortMessage ?? error.message);
   }
 
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) return safeErrorText(error);
   return messages.unknown;
 }

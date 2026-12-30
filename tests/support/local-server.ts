@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { TestContext } from "node:test";
 
-type Reply = { status?: number; body: unknown };
+type Reply = { status?: number; headers?: Record<string, string>; body: unknown };
 export type ReceivedRequest = { method: string; url: string; headers: IncomingMessage["headers"]; body: string };
 
 /** A JSON server on 127.0.0.1 that lives as long as the test. */
@@ -14,7 +14,7 @@ export async function localServer(t: TestContext, answer: (request: ReceivedRequ
     const request = { method: req.method ?? "", url: req.url ?? "", headers: req.headers, body };
     requests.push(request);
     const reply = answer(request);
-    res.writeHead(reply.status ?? 200, { "content-type": "application/json" });
+    res.writeHead(reply.status ?? 200, { "content-type": "application/json", ...reply.headers });
     res.end(JSON.stringify(reply.body));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

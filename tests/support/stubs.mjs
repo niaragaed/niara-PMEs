@@ -11,6 +11,7 @@ const state = (globalThis.__testState ??= {
   ssrOptions: null,
   onGetUser: null,
   realSsr: false,
+  admin: null,
 });
 
 class RedirectError extends Error {
@@ -90,7 +91,7 @@ export function createServerClient(url, key, options) {
 export const createBrowserClient = () => supabase("session");
 
 // @supabase/supabase-js
-export const createClient = () => supabase("admin");
+export const createClient = () => state.admin ?? supabase("admin");
 
 // next/headers
 export const cookies = async () => ({

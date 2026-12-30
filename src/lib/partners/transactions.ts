@@ -15,7 +15,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatUnits } from "viem";
 import { formatBRL } from "@/lib/format";
-import { getEventsOnChain, getSummaryOnChain, type OnChainEvent, type OnChainSummary } from "@/lib/web3/events";
+import { type ActivityEvent, getSummaryOnChain, type OnChainSummary, readOnChainActivity, type SyncStatus } from "@/lib/web3/events";
+import { safeErrorText } from "@/lib/web3/serverRpc";
 import { loadConfirmedOnChainOfferings } from "@/lib/web3/confirmedOfferings";
 import { linkExplorerSolanaTx, SOLANA_MBRL_DECIMALS, solanaExplorerAccountLink } from "@/lib/solana/config";
 import { readSolanaEvents, type SolanaEvent, type SolanaSummary } from "@/lib/solana/events";
@@ -35,10 +36,15 @@ export type Transaction = {
   actor: string | null; // name (off-chain) or truncated address (on-chain)
   value: string | null; // already formatted (BRL or token), ready to display
   link: string | null; // external link (Sepolia Etherscan / Solana Explorer), when there is one
+  final?: false; // set on a Sepolia event whose block isn't finalized yet
 };
 
 export type TransactionsSummary = {
   onChain: OnChainSummary | null;
+  /** True when `onChain` is null because of a failure, not because nothing is configured. */
+  onChainFailed: boolean;
+  /** How far the saved Sepolia events go; null if they couldn't be read. */
+  onChainSync: SyncStatus | null;
   /** null = Solana Devnet couldn't be read right now (RPC down); the rest of the dashboard carries on. */
   solana: SolanaSummary | null;
   totalMockInvestmentsCents: number; // status paid/settled, same rule as the old computeResumoMock
@@ -53,7 +59,7 @@ function centsToBRL(cents: number): string {
   return formatBRL(cents / 100);
 }
 
-function onChainEventToTransaction(event: OnChainEvent, summary: OnChainSummary | null, dict: Dictionary): Transaction {
+function onChainEventToTransaction(event: ActivityEvent, summary: OnChainSummary | null, dict: Dictionary): Transaction {
   const t = dict.partners.realTable;
   const decimals = summary?.mockBrlDecimals ?? 18;
   const symbol = summary?.mockBrlSymbol ?? "mBRL";
@@ -66,14 +72,15 @@ function onChainEventToTransaction(event: OnChainEvent, summary: OnChainSummary 
         : null;
 
   return {
-    id: `onchain-${event.txHash}-${event.type}`,
-    timestamp: event.timestamp ?? 0,
+    id: `onchain-${event.txHash}-${event.logIndex}`,
+    timestamp: event.timestamp,
     origin: "onchain",
     network: "sepolia",
     type: t.types[event.type],
     actor: event.investor ? `${event.investor.slice(0, 6)}…${event.investor.slice(-4)}` : null,
     value,
     link: `https://sepolia.etherscan.io/tx/${event.txHash}`,
+    ...(event.final ? {} : { final: false as const }),
   };
 }
 
@@ -336,9 +343,10 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
   const dict = await getDictionary();
   const [onChainResult, solanaResult, investmentsResult, ...offchainResults] = await Promise.allSettled([
     (async () => {
-      const onChainEvents = await getEventsOnChain();
-      const onChainSummary = await getSummaryOnChain(onChainEvents);
-      return { onChainEvents, resumoOnChain: onChainSummary };
+      const activity = await readOnChainActivity();
+      // Without the totals, the events are still worth showing.
+      const [summary] = await Promise.allSettled([getSummaryOnChain(activity.events, activity.offerings)]);
+      return { ...activity, summary };
     })(),
     readSolanaEvents(),
     listInvestments(),
@@ -351,13 +359,21 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
 
   const transactions: Transaction[] = [];
   let onChainSummary: OnChainSummary | null = null;
+  let onChainFailed = true;
+  let onChainSync: SyncStatus | null = null;
 
   if (onChainResult.status === "fulfilled") {
-    const { onChainEvents, resumoOnChain: summary } = onChainResult.value;
-    onChainSummary = summary;
-    transactions.push(...onChainEvents.map((event) => onChainEventToTransaction(event, summary, dict)));
+    const { events, status, summary } = onChainResult.value;
+    onChainSync = status;
+    if (summary.status === "fulfilled") {
+      onChainSummary = summary.value;
+      onChainFailed = false;
+    } else {
+      console.error("[socios] failed to read the on-chain totals:", safeErrorText(summary.reason));
+    }
+    transactions.push(...events.map((event) => onChainEventToTransaction(event, onChainSummary, dict)));
   } else {
-    console.error("[socios] failed to read on-chain events (the other sources carry on normally):", onChainResult.reason);
+    console.error("[socios] failed to read on-chain events (the other sources carry on normally):", safeErrorText(onChainResult.reason));
   }
 
   let solanaSummary: SolanaSummary | null = null;
@@ -366,7 +382,7 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
     solanaSummary = summary;
     transactions.push(...events.map((event) => solanaEventToTransaction(event, companies, dict)));
   } else {
-    console.error("[socios] failed to read Solana Devnet (the other sources carry on normally):", solanaResult.reason);
+    console.error("[socios] failed to read Solana Devnet (the other sources carry on normally):", safeErrorText(solanaResult.reason));
   }
 
   let investments: InvestmentRow[] = [];
@@ -374,14 +390,14 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
     investments = investmentsResult.value;
     transactions.push(...investments.map((row) => investmentToTransaction(row, dict)));
   } else {
-    console.error("[socios] failed to read investments (the other sources carry on normally):", investmentsResult.reason);
+    console.error("[socios] failed to read investments (the other sources carry on normally):", safeErrorText(investmentsResult.reason));
   }
 
   for (const result of offchainResults) {
     if (result.status === "fulfilled") {
       transactions.push(...result.value);
     } else {
-      console.error("[socios] failed to read an off-chain source (the others carry on normally):", result.reason);
+      console.error("[socios] failed to read an off-chain source (the others carry on normally):", safeErrorText(result.reason));
     }
   }
 
@@ -393,6 +409,8 @@ export async function getTransactionsAndSummary(): Promise<{ transactions: Trans
     transactions,
     summary: {
       onChain: onChainSummary,
+      onChainFailed,
+      onChainSync,
       solana: solanaSummary,
       totalMockInvestmentsCents: mockSummary.totalCents,
       uniqueMockInvestors: mockSummary.uniqueInvestors,

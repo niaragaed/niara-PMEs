@@ -178,7 +178,7 @@ async function mapRow(row: ConfirmedOfferingRow, admin: SupabaseClient): Promise
 /**
  * All self-service offerings already confirmed on-chain, most recent first. Returns an empty list
  * (never throws) if there are none or if the query fails — the same "never breaks the page"
- * philosophy as getOnChainAddresses()/getEventsOnChain(). Doesn't filter by category — whoever
+ * philosophy as getOnChainAddresses(). Doesn't filter by category — whoever
  * needs just one category (e.g. the /negociar/token-pmes showcase) filters after reading, as
  * CategoryPage.tsx already does.
  */

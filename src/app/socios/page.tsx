@@ -17,13 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 };
 }
 
-// 60s (the Vercel Hobby plan's maximum) instead of the default 10s — the on-chain read
-// (inside getTransactionsAndSummary(), via getEventsOnChain/getSummaryOnChain in the <Suspense>
-// below) scans a block window that only grows over time and, without a dedicated
-// NEXT_PUBLIC_SEPOLIA_RPC_URL, gets rate limited on the public RPC; without this, Vercel kills the
-// function mid-run (no error at all for the browser, just the request hanging forever) before the
-// Suspense even manages to deliver the rest of the page. Doesn't replace a dedicated RPC — it only
-// avoids the worst case.
+// The page reads the saved Sepolia events and only the newest blocks from the RPC (never a sync, see
+// src/lib/web3/events.ts), with a time budget well below this.
 export const maxDuration = 60;
 
 // Internal area, not the same flow as /entrar (investor/issuer) — see

@@ -36,7 +36,7 @@ import { getOrchestratorContract, ORCHESTRATOR_CHAIN_ID, type OrchestratorContra
 import { participacaoTokenFactoryAbi } from "@/lib/web3/abis/participacaoTokenFactory";
 import { ofertaCaptacaoFactoryAbi } from "@/lib/web3/abis/ofertaCaptacaoFactory";
 import { ofertaCaptacaoAbi } from "@/lib/web3/abis/ofertaCaptacao";
-import { publicClient } from "@/lib/web3/eventsCore";
+import { publicClient } from "@/lib/web3/serverRpc";
 import { describeOnChainError } from "@/lib/web3/errors";
 import { UNIT_ON_CHAIN } from "@/lib/web3/gates";
 import { formatBRL } from "@/lib/format";
@@ -218,10 +218,10 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
     return { status: "error", message: e.publication.contractNotConfigured };
   }
 
-  const client = publicClient();
-
+  let client;
   let receipt;
   try {
+    client = publicClient();
     receipt = await client.getTransactionReceipt({ hash: offering.tx_hash as `0x${string}` });
   } catch (err) {
     if (err instanceof TransactionReceiptNotFoundError) {
@@ -464,11 +464,11 @@ export async function checkConsistency(offeringId: string): Promise<CheckConsist
     return { status: "error", message: e.publication.notConfirmedYet };
   }
 
-  const client = publicClient();
   const contractAddress = offering.contract_address as `0x${string}`;
 
   let onchain;
   try {
+    const client = publicClient();
     const [metaMinima, metaMaxima, precoPorCota, prazo] = await Promise.all([
       client.readContract({ address: contractAddress, abi: ofertaCaptacaoAbi, functionName: "metaMinima" }),
       client.readContract({ address: contractAddress, abi: ofertaCaptacaoAbi, functionName: "metaMaxima" }),

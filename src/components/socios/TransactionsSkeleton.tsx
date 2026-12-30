@@ -1,8 +1,7 @@
 import { getDictionary } from "@/lib/i18n/server";
 
 // The <Suspense> fallback in page.tsx while TransactionsSection fetches the timeline (on-chain +
-// off-chain) — it can take a while without a dedicated RPC (NEXT_PUBLIC_SEPOLIA_RPC_URL), see
-// src/lib/web3/events.ts.
+// off-chain) — the newest Sepolia blocks and the Solana history come from their RPCs.
 export async function TransactionsSkeleton() {
   const dict = await getDictionary();
   const t = dict.partners;

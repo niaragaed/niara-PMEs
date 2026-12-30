@@ -1,6 +1,7 @@
 import { getTransactionsAndSummary } from "@/lib/partners/transactions";
 import { TransactionsTable } from "./TransactionsTable";
 import { SummaryCards } from "./SummaryCards";
+import { OnChainSyncNotice } from "./OnChainSyncNotice";
 
 // An async component isolated only so it sits behind page.tsx's <Suspense> (same reason as
 // before: the on-chain read, inside getTransactionsAndSummary(), can take a while without a
@@ -12,6 +13,7 @@ export async function TransactionsSection() {
   const { transactions, summary } = await getTransactionsAndSummary();
   return (
     <>
+      <OnChainSyncNotice status={summary.onChainSync} />
       <SummaryCards summary={summary} />
       <TransactionsTable transactions={transactions} />
     </>

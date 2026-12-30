@@ -51,7 +51,14 @@ export async function TransactionsTable({ transactions }: { transactions: Transa
                   <td className="px-4 py-3">
                     <OriginBadge real={mov.origin === "onchain"} network={mov.network} />
                   </td>
-                  <td className="px-4 py-3 text-on-military">{mov.type}</td>
+                  <td className="px-4 py-3 text-on-military">
+                    {mov.type}
+                    {mov.final === false && (
+                      <span className="ml-2 inline-flex whitespace-nowrap rounded-full border border-panel-border px-2 py-0.5 text-xs text-value-negative">
+                        {t.notFinal}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-on-military-muted">{mov.actor ?? "—"}</td>
                   <td className="px-4 py-3 text-on-military">{mov.value ?? "—"}</td>
                   <td className="px-4 py-3 text-on-military-muted">{formatEpoch(mov.timestamp)}</td>

@@ -46,7 +46,7 @@ export async function SummaryCards({ summary }: { summary: TransactionsSummary }
           </>
         ) : (
           <div className="rounded-lg border border-panel-border bg-panel p-5 text-sm text-on-military-muted sm:col-span-3">
-            {t.realSummary.notConfigured}
+            {summary.onChainFailed ? t.realSummary.loadingError : t.realSummary.notConfigured}
           </div>
         )}
         {summary.solana ? (

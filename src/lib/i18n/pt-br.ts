@@ -2367,6 +2367,19 @@ export const pt = {
       colLink: "Link",
       viewOnChain: "Ver na chain",
       empty: "Nenhuma movimentação ainda.",
+      notFinal: "Não definitivo",
+    },
+    sync: {
+      title: "Sincronização da Sepolia",
+      lastSynced: (block: string, when: string) => `Eventos salvos até o bloco ${block}, em ${when}.`,
+      neverSynced: "Nenhum bloco da Sepolia foi salvo ainda.",
+      behind: (blocks: string, hours: string) =>
+        `A sincronização está atrasada: ${blocks} blocos finalizados (até ${hours} h de atividade) ainda não foram lidos. Os eventos deles não aparecem na tabela nem nos totais abaixo. A próxima execução continua desse ponto.`,
+      notStarted: (offerings: string) => `Ofertas que a sincronização ainda não começou a ler: ${offerings}.`,
+      latestUnread: "Não foi possível ler os blocos mais novos agora, então os últimos eventos podem estar faltando.",
+      unreadable: "Não foi possível ler os eventos da Sepolia agora. Eles não aparecem nesta página.",
+      notFinalNote:
+        'Eventos marcados como "Não definitivo" vêm dos blocos mais novos. A rede ainda pode descartá-los, por isso não entram nos totais.',
     },
     activity: {
       investorSignup: "Cadastro de investidor",

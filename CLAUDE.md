@@ -370,7 +370,9 @@ protects them), `SUPABASE_SERVICE_ROLE_KEY` (secret, bypasses RLS),
 `is_demo=true` on written rows), `NIARA_PAYMENT_ADAPTER` / `NIARA_KYC_ADAPTER` /
 `NIARA_CHAIN_ADAPTER` (only `"mock"` exists today; see "Ports & adapters"
 below). `NEXT_PUBLIC_SEPOLIA_RPC_URL` (optional, for the wagmi connection; see
-"`/perfil` screen") predates this backend and is independent of it.
+"`/perfil` screen") predates this backend and is independent of it; it is only for the
+browser, and every visitor can read it. The server's Sepolia reads use `SEPOLIA_RPC_URL`
+(secret, no fallback; `src/lib/web3/serverRpc.ts`).
 
 ### Ports & adapters: payment, KYC and on-chain issuance are mocks
 
@@ -1544,7 +1546,7 @@ assume the first explanation):
   `metaMaxima=0` being displayed as the offering's "zero capacity": the same class
   of bug, two symptoms.
 - **Why the read failed/lagged**: `NEXT_PUBLIC_SEPOLIA_RPC_URL` wasn't
-  configured; every read in this app (client and server, the same variable, see
+  configured; at the time, every read in this app (client and server, the same variable, see
   `config.ts`/`eventsCore.ts`) fell back to `viem/chains`' default public Sepolia
   RPC (`https://11155111.rpc.thirdweb.com`), subject to rate limits, completely
   unrelated to `niara-contracts-PMEs`'s `SEPOLIA_RPC_URL` (without
@@ -1826,19 +1828,26 @@ sign-out button. The partners' Supabase Auth accounts must exist beforehand
 (created directly in the Supabase dashboard, Authentication → Add User; there is no
 sign-up flow for this, it would be a parallel system).
 
-**Real data** (`src/lib/web3/events.ts`): reads events with `viem getLogs`
-**directly on the server**, with no connected wallet nor wagmi (unlike
-`/investir/onchain`'s hooks, which are client-side and depend on MetaMask). Events
-read, names checked directly in the `.sol` before writing any code (not assumed):
-`Aporte`, `OfertaEncerrada`, `OfertaCancelada`, `CotasResgatadas`,
-`RecursosLiberados`, `Reembolso`. The starting block is found automatically and
-cached incrementally (`onchain_events_cache`/`onchain_sync_state`, migrations
-0012–0014): if the saved MockBRL address doesn't match the current one, the code
-understands there was a redeploy and recomputes the starting point (see
-`findDeployBlock` in `eventsCore.ts`). `getSummaryOnChain()` reads `taxaBps`
-**directly from the contract** of each configured offering (it never hardcodes 0,
-even though that's the real value today, confirmed via `cast call` before writing
-any text about fees on the screen).
+**Real data**: the Sepolia events (`Aporte`, `OfertaEncerrada`, `OfertaCancelada`,
+`CotasResgatadas`, `RecursosLiberados`, `Reembolso`) are read on the server with viem, with no
+connected wallet nor wagmi, and saved in `onchain_events`/`onchain_cursors` (migration 0023).
+
+- **One sync** (`syncOnChainEvents()`, `src/lib/web3/eventsSync.ts`), used by
+  `/api/cron/sync-onchain` and by `npm run backfill:onchain`. It covers the offerings of
+  `NEXT_PUBLIC_OFERTAS_ONCHAIN` plus every self-service one in the database, each from its own
+  deploy block, in contiguous windows up to the **finalized** block. A window's events and cursors
+  are saved together by `save_onchain_window()`; never save one without the other.
+- `ok: true` means "finalized reached and everything saved"; anything else is a 5xx with the reasons
+  in `problems`. Never swallow an error on this path.
+- **The page never syncs** (`readOnChainActivity()`, `events.ts`): it reads the database, in pages
+  (the API returns at most 1,000 rows), plus the blocks after finalized, which it marks "Not final"
+  and leaves out of the totals. `OnChainSyncNotice` shows the last saved block and what is missing.
+- 🔴 **viem puts the RPC URL, key included, in its error messages.** Log or return an RPC error only
+  through `safeErrorText()` (`serverRpc.ts`), never the error object.
+
+`getSummaryOnChain()` reads `taxaBps` **directly from the contract** of each offering (it never
+hardcodes 0, even though that's the real value today, confirmed via `cast call` before writing any
+text about fees on the screen).
 
 **Mock data** (`investments` from Supabase), the same GOLDEN RULE as
 `investments.ts` (a column allowlist, never `select('*')`). That schema **has no
@@ -2260,7 +2269,7 @@ src/
                        screen; diagnostico/ is the internal read-only tool
     socios/page.tsx    restricted internal dashboard (see "/socios screen")
                        — email allowlist, never facing the investor
-    api/cron/sync-onchain/  cron that advances the on-chain event cache
+    api/cron/sync-onchain/  scheduled sync of the Sepolia events
     ativos/page.tsx    mock portfolio dashboard (see "/ativos screen") — not
                        to be confused with /investir (real)
     sobre/documentos/  docs + FAQ (see "/sobre/documentos and /sobre/contato")
@@ -2403,8 +2412,13 @@ src/
     web3/orchestrator.ts  OfertaOrquestrador address + network
     web3/confirmedOfferings.ts  confirmed self-service offerings (both
                        networks), allowlisted reads
-    web3/events.ts + eventsCore.ts  on-chain event reads (viem getLogs,
-                       server) with the Supabase incremental cache
+    web3/serverRpc.ts  the server's Sepolia client (SEPOLIA_RPC_URL) and
+                       safeErrorText(), which keeps the URL out of errors
+    web3/eventsSync.ts syncOnChainEvents(): the only sync (cron + backfill),
+                       see "/socios screen". Uses rpcReader.ts (retries, 429,
+                       time budget), eventsCore.ts (one window of getLogs)
+                       and eventsStore.ts (offerings, cursors, saves)
+    web3/events.ts     what /socios shows: saved events + not final ones
     web3/format.ts     formatToken/formatEth/formatDeadline — on-chain value
                        formatting (bigint)
     web3/demoConstants.ts  fixed target/price/cap/shares/deadline of the 10
@@ -2431,14 +2445,16 @@ public/
                        black PNG — only works on a light background)
 tests/                 `npm test`: offline, with Supabase and the Next.js request
                        APIs in memory (support/); every new Server Action needs
-                       a row in server-actions.test.ts
+                       a row in server-actions.test.ts. SQL and the event sync run
+                       against a real Postgres (PGlite) with the real migrations
+                       (support/database.ts) and a local Sepolia (support/chain.ts)
 docs/
   preview-environment.md  how to build the Supabase project and variables of the Vercel
                        previews from zero. Previews never use production's project
 scripts/
   seed-demo.ts         `npm run seed:demo` — see "Demo seed"
-  backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
-                       of the on-chain event cache, outside Vercel's 60s cap
+  backfill-onchain-cache.ts  `npm run backfill:onchain` — the same
+                       sync as the cron, without its time limit
 supabase/
   migrations/          0001–0023, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"

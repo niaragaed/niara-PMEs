@@ -37,7 +37,7 @@ net.Socket.prototype.connect = function (...args) {
 
 // Nothing from the developer's shell or .env may reach a test.
 for (const name of Object.keys(process.env)) {
-  if (/^(NEXT_PUBLIC_|SUPABASE_|NIARA_|DATABASE_URL|DIRECT_URL|CRON_SECRET)/.test(name)) delete process.env[name];
+  if (/^(NEXT_PUBLIC_|SUPABASE_|SEPOLIA_|NIARA_|DATABASE_URL|DIRECT_URL|CRON_SECRET)/.test(name)) delete process.env[name];
 }
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://127.0.0.1:1";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";

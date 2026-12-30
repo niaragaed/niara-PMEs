@@ -19,6 +19,8 @@ type State = {
   ssrOptions: SsrOptions | null;
   onGetUser: ((options: SsrOptions) => void) | null;
   realSsr: boolean;
+  /** Replaces the in-memory admin client, e.g. with one over a real Postgres (support/database.ts). */
+  admin: unknown;
 };
 
 const empty = (): State => ({
@@ -30,6 +32,7 @@ const empty = (): State => ({
   ssrOptions: null,
   onGetUser: null,
   realSsr: false,
+  admin: null,
 });
 
 const holder = globalThis as unknown as { __testState?: State };

@@ -1,114 +1,38 @@
-// Fills the incremental on-chain event cache (onchain_events_cache/onchain_sync_state,
-// see supabase/migrations/0012_onchain_events_cache.sql and src/lib/web3/events.ts) in one go,
-// scanning from the deploy block — the "expensive" read that used to happen on the first visit to
-// /socios after any redeploy, and that alone already blew the Vercel serverless function's 60s
-// timeout. Running this script locally (without that cap) keeps that cost from landing on a real
-// HTTP request. Subsequent getEventsOnChain() calls only scan what's new since the last block
-// saved here.
-//
-// Doesn't reuse src/lib/web3/events.ts nor src/lib/supabase/admin.ts directly — both import
-// "server-only", which under plain Node (outside Next's bundler, as here via tsx) throws
-// unconditionally (the same gotcha already documented in scripts/seed-demo.ts). Instead, it uses
-// src/lib/web3/eventsCore.ts (the pure core, without "server-only", extracted precisely to be
-// reused by this script) and builds the Supabase admin client by hand, as seed-demo.ts already does.
+// Brings the Sepolia events in the database up to the finalized block in one go, without the
+// 5-minute limit of the scheduled route. It runs the same sync (src/lib/web3/eventsSync.ts): it saves
+// after every window, so it can be stopped with Ctrl+C and started again, and it can run while the
+// schedule is active.
 //
 // Usage: npm run backfill:onchain (reads .env.local; needs NEXT_PUBLIC_SUPABASE_URL,
-// SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_MOCKBRL_ADDRESS and NEXT_PUBLIC_OFERTAS_ONCHAIN
-// pointing at the right project/contracts — the same ones already used by the app).
-
+// SUPABASE_SERVICE_ROLE_KEY, SEPOLIA_RPC_URL and NEXT_PUBLIC_OFERTAS_ONCHAIN of the project to fill).
 import { config } from "dotenv";
 config({ path: ".env.local" });
 
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { getOnChainAddresses } from "@/lib/web3/addresses";
-import {
-  findDeployBlock,
-  publicClient,
-  fetchOnChainEventsRange,
-  type OnChainEvent,
-} from "@/lib/web3/eventsCore";
-
-function createAdminClient() {
-  return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-function eventToRow(evento: OnChainEvent) {
-  return {
-    tipo: evento.type,
-    oferta_address: evento.offeringAddress,
-    oferta_index: evento.offeringIndex,
-    investidor: evento.investor,
-    valor_wei: evento.amountWei !== null ? evento.amountWei.toString() : null,
-    cotas: evento.shares !== null ? evento.shares.toString() : null,
-    taxa_wei: evento.feeWei !== null ? evento.feeWei.toString() : null,
-    tx_hash: evento.txHash,
-    block_number: evento.blockNumber.toString(),
-    block_timestamp: evento.timestamp,
-  };
-}
+import { createClient } from "@supabase/supabase-js";
+import { syncOnChainEvents } from "@/lib/web3/eventsSync";
+import { safeErrorText } from "@/lib/web3/serverRpc";
 
 async function main() {
-  const addresses = getOnChainAddresses();
-  if (!addresses) {
-    console.error("NEXT_PUBLIC_MOCKBRL_ADDRESS / NEXT_PUBLIC_OFERTAS_ONCHAIN missing or invalid — nothing to do.");
-    process.exit(1);
-  }
-
-  const admin = createAdminClient();
-  const client = publicClient();
-
-  const { data: syncState, error: syncError } = await admin
-    .from("onchain_sync_state")
-    .select("last_synced_block, mock_brl_address")
-    .eq("id", 1)
-    .maybeSingle();
-  if (syncError) throw syncError;
-
-  const redeployDetected = syncState !== null && syncState.mock_brl_address !== addresses.mockBrl.toLowerCase();
-
-  let fromBlock: bigint;
-  if (!syncState || redeployDetected) {
-    fromBlock = await findDeployBlock(client, addresses.mockBrl);
-    if (redeployDetected) {
-      console.log(
-        `MockBRL address changed (was ${syncState?.mock_brl_address}, now ${addresses.mockBrl}) — recomputing the deploy block: ${fromBlock}.`,
-      );
-    }
-  } else {
-    fromBlock = BigInt(syncState.last_synced_block) + BigInt(1);
-  }
-
-  const toBlock = await client.getBlockNumber();
-
-  if (fromBlock > toBlock) {
-    console.log(`Already synced up to block ${toBlock} — nothing to do.`);
-    return;
-  }
-
-  console.log(`Scanning ${addresses.offerings.length} offering(s) from ${fromBlock} to ${toBlock} (${toBlock - fromBlock + BigInt(1)} blocks)...`);
-  console.log("It may take a few minutes the first time — no rush, this script has no 60s limit.");
-
-  const events = await fetchOnChainEventsRange(client, addresses.offerings, fromBlock, toBlock);
-  console.log(`${events.length} evento(s) encontrado(s).`);
-
-  if (events.length > 0) {
-    const { error: insertError } = await admin
-      .from("onchain_events_cache")
-      .upsert(events.map(eventToRow), { onConflict: "tx_hash,oferta_address,tipo" });
-    if (insertError) throw insertError;
-  }
-
-  const { error: upsertSyncError } = await admin
-    .from("onchain_sync_state")
-    .upsert({ id: 1, last_synced_block: toBlock.toString(), mock_brl_address: addresses.mockBrl.toLowerCase() });
-  if (upsertSyncError) throw upsertSyncError;
-
-  console.log(`Cache updated up to block ${toBlock}. Done.`);
+  // Not createAdminClient(): it imports "server-only", which throws outside Next.js (see seed-demo.ts).
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  let nextLine = 0;
+  const report = await syncOnChainEvents({
+    admin,
+    budgetMs: Infinity,
+    whenAnotherRunIsFaster: "continue",
+    onWindow: ({ to, finalized, newEvents }) => {
+      if (Date.now() < nextLine) return;
+      nextLine = Date.now() + 10_000;
+      console.log(`Saved up to block ${to} of ${finalized} (${finalized - to} left), ${newEvents} new event(s).`);
+    },
+  });
+  console.log(JSON.stringify(report, null, 2));
+  if (!report.ok) process.exitCode = 1;
 }
 
 main().catch((error) => {
-  console.error("Falha no backfill:", error);
-  process.exit(1);
+  console.error("Backfill failed:", safeErrorText(error));
+  process.exitCode = 1;
 });

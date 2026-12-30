@@ -1,0 +1,46 @@
+import { AlertTriangle } from "lucide-react";
+import type { SyncStatus } from "@/lib/web3/events";
+import { getDictionary } from "@/lib/i18n/server";
+
+// Explicit time zone: the server (Vercel) runs in UTC.
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+const SECONDS_PER_BLOCK = 12;
+
+/** How far the saved Sepolia events go, and a warning for everything that may be missing. `null` = unreadable. */
+export async function OnChainSyncNotice({ status }: { status: SyncStatus | null }) {
+  const dict = await getDictionary();
+  const t = dict.partners.sync;
+  const number = (value: number) => value.toLocaleString("pt-BR");
+
+  const warnings: string[] = [];
+  if (!status) warnings.push(t.unreadable);
+  else {
+    if (status.blocksBehind) warnings.push(t.behind(number(status.blocksBehind), number(Math.ceil((status.blocksBehind * SECONDS_PER_BLOCK) / 3600))));
+    if (status.offeringsNotStarted > 0) warnings.push(t.notStarted(number(status.offeringsNotStarted)));
+    if (!status.latestRead) warnings.push(t.latestUnread);
+  }
+
+  return (
+    <section className="mt-8 rounded-lg border border-panel-border bg-panel p-5 text-sm">
+      <h2 className="text-lg font-semibold text-on-military">{t.title}</h2>
+      {status && (
+        <p className="mt-2 text-on-military">
+          {status.lastSyncedBlock !== null && status.lastSyncedAt !== null
+            ? t.lastSynced(number(status.lastSyncedBlock), dateFormatter.format(new Date(status.lastSyncedAt)))
+            : t.neverSynced}
+        </p>
+      )}
+      {warnings.length > 0 && (
+        <ul role="alert" className="mt-3 space-y-2">
+          {warnings.map((warning) => (
+            <li key={warning} className="flex items-start gap-2 text-value-negative">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {warning}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-on-military-muted">{t.notFinalNote}</p>
+    </section>
+  );
+}
