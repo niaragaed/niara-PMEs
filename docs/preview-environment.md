@@ -34,7 +34,7 @@ npx supabase projects list          # the linked project must be niara-pmes-prev
 npx supabase db push --linked --dry-run
 ```
 
-The dry run must list all 21 files, from `0001_core.sql` to `0021_revoke_api_role_table_access.sql`. If it lists
+The dry run must list all 22 files, from `0001_core.sql` to `0022_function_and_default_privileges.sql`. If it lists
 fewer, the project isn't new: stop and check which one is linked. Then apply them and remove the link,
 so that a later command can't reach the project by accident:
 
@@ -66,6 +66,7 @@ order. Most of them can only run once.
 | `0019_storage_buckets` | The two Storage buckets |
 | `0020_no_public_logo_listing` | Removes a policy made by hand in production that let anyone list the logos. Does nothing on a new project |
 | `0021_revoke_api_role_table_access` | Takes every table privilege from `anon` and `authenticated`, which older projects grant automatically. Changes nothing on a new project |
+| `0022_function_and_default_privileges` | Takes EXECUTE on every function from everyone except `service_role`, and stops new tables, sequences and functions from giving the API roles anything |
 
 ## 3. Check the tables and the buckets
 
@@ -91,6 +92,13 @@ select relname, relrowsecurity as rls,
 from pg_class
 where relnamespace = 'public'::regnamespace and relkind = 'r'
 order by relname;
+
+-- Must return no rows: functions that anyone but the server can run. (Extensions Supabase puts in
+-- other schemas don't count.)
+select oid::regprocedure as function from pg_proc
+where pronamespace = 'public'::regnamespace
+  and (has_function_privilege('public', oid, 'execute') or has_function_privilege('anon', oid, 'execute')
+       or has_function_privilege('authenticated', oid, 'execute'));
 
 -- Must return no rows.
 select schemaname, tablename, policyname from pg_policies where schemaname in ('public', 'storage');
@@ -216,16 +224,16 @@ deployment keeps the values it was built with.
 ## Keeping it up to date
 
 - Apply each new migration to the preview project before opening a pull request that needs it.
-- A migration that creates a table must also grant it to `service_role` (see `0018`) and revoke it
-  from `anon` and `authenticated` (see `0021`), which older projects still grant automatically.
+- A migration that creates a table, or a function the server calls, must also grant it to
+  `service_role` (see `0018`). Since `0022`, `anon` and `authenticated` get nothing by default.
 - To start over, delete the preview project and repeat this guide.
 
 ## Apply to production
 
-For `0018` to `0021`. Run each file in the SQL Editor of the production project, in number order. All
-four can run again, so run one you aren't sure about. Don't use `db push` there unless
+For `0018` to `0022`. Run each file in the SQL Editor of the production project, in number order. All
+five can run again, so run one you aren't sure about. Don't use `db push` there unless
 `migration list` shows `0001` to `0017` as applied: otherwise it runs old migrations again. None of the
-four changes or deletes rows or files of the site, and the deployed code works before and after them.
+five changes or deletes rows or files of the site, and the deployed code works before and after them.
 
 ### Before: run these and save the results
 
@@ -248,6 +256,16 @@ select grantee, table_name, string_agg(privilege_type, ', ' order by privilege_t
 from information_schema.role_table_grants
 where table_schema = 'public' and grantee in ('anon', 'authenticated')
 group by grantee, table_name order by grantee, table_name;
+
+-- 0022: who can run each function, and what new objects give (the last two columns of the second one)
+select oid::regprocedure as function, has_function_privilege('public', oid, 'execute') as everyone,
+       has_function_privilege('anon', oid, 'execute') as anon,
+       has_function_privilege('authenticated', oid, 'execute') as authenticated,
+       has_function_privilege('service_role', oid, 'execute') as server
+from pg_proc where pronamespace = 'public'::regnamespace order by 1;
+select defaclrole::regrole as created_by, coalesce(nullif(defaclnamespace, 0)::regnamespace::text, 'any schema') as schema,
+       defaclobjtype as kind, defaclacl as privileges
+from pg_default_acl where defaclnamespace in (0, 'public'::regnamespace) order by 1, 2, 3;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -261,6 +279,8 @@ and `0020` doesn't remove it.
 | `0019` | Second query above | The table in step 3 |
 | `0020` | Third query above | No row named `Leitura publica das logos` |
 | `0021` | Fourth query above | No rows. A row that remains was granted by another role: run `0021` as that role |
+| `0022` | Fifth query above | `everyone`, `anon` and `authenticated` are `false` on every row; `server` is `true` for `settle_offering`, `mark_offering_settled` and `confirm_investment` |
+| `0022` | Sixth query above | For `created_by = postgres`: no `anon=` or `authenticated=`, and one row `any schema`, kind `f`, with only `postgres=X/postgres`. Rows of `supabase_admin` don't change: `postgres` has no permission to. They only affect objects that Supabase itself creates |
 
 Then open `/negociar/token-pmes` and `/perfil` as an issuer: the images still show, and uploading a
 logo works. After `0021`, also sign in, open `/investir` as an investor and sign out.
@@ -278,3 +298,11 @@ logo works. After `0021`, also sign in, open `/investir` as an investor and sign
   query showed before; for a project that had the automatic grants, that is:
   `grant all privileges on table public.issuers, public.offerings, public.investors, public.investments, public.payment_events, public.onchain_events_cache, public.onchain_sync_state to anon, authenticated;`
   Row level security is then the only barrier again.
+- **`0022`:** only if a function call of the site starts failing with `permission denied for function`.
+  First try `grant execute on function public.<name>(<types>) to service_role;`. To undo everything on a
+  project that had the automatic grants:
+  `grant execute on all functions in schema public to public, anon, authenticated;`
+  `alter default privileges for role postgres grant execute on functions to public;`
+  `alter default privileges for role postgres in schema public grant all on tables to anon, authenticated;`
+  and the same line for `sequences` and for `functions`. Anyone holding the public key can then call the
+  functions again.

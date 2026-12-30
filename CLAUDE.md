@@ -411,11 +411,13 @@ or investor) before summing, never in JS.
   - `enforce_investment_transition`: only allows legal status transitions
     (`reserved→{paid,cancelled}`, `paid→{settled,refunded}`) and is the **KYC
     gate**: `reserved→paid` requires `investors.kyc_status = 'approved'`.
-- **`0018`–`0021` (access)**: `service_role` gets its grants explicitly (`0018`)
+- **`0018`–`0022` (access)**: `service_role` gets its grants explicitly (`0018`)
   and `anon`/`authenticated` lose every privilege on the 7 tables (`0021`;
   projects older than 2026-05-30 grant them automatically). The anon key and the
   user's session are only used for Auth, and `tests/api-roles.test.ts` fails if
-  code starts using them on a table. A new table needs both statements.
+  code starts using them on a table. `0022` does the same for functions (EXECUTE only for `service_role`)
+  and sets the default privileges of role `postgres`, so new objects give `anon`/`authenticated` nothing.
+  A new table, or a function the server calls, still needs an explicit grant to `service_role`.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -2434,7 +2436,7 @@ scripts/
   backfill-onchain-cache.ts  `npm run backfill:onchain` — first full scan
                        of the on-chain event cache, outside Vercel's 60s cap
 supabase/
-  migrations/          0001–0021, schema + Res. CVM 88 invariants in
+  migrations/          0001–0022, schema + Res. CVM 88 invariants in
                        triggers/CHECKs, see "Backend (Supabase)"
 ```
 
