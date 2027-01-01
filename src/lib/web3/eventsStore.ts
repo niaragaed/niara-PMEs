@@ -30,15 +30,22 @@ async function readAll<Row>(page: (from: number, to: number) => Page): Promise<R
 const timeout = () => AbortSignal.timeout(DATABASE_TIMEOUT_MS);
 
 /**
- * Every Sepolia offering of the site, lowercase: the configured ones, then the ones confirmed in the
- * database. `contract_address` is only written on confirmation and never changes, so an offering
- * later marked 'divergente' (its row no longer matches the contract) is still included.
+ * The contracts of every Sepolia offering published through the site, lowercase. The addresses are
+ * only written on confirmation and never change, so an offering later marked 'divergente' (its row no
+ * longer matches the contract) is still included.
  */
-export async function loadSepoliaOfferings(admin: SupabaseClient): Promise<`0x${string}`[]> {
-  const rows = await readAll<{ contract_address: string }>((from, to) =>
-    admin.from("offerings").select("id, contract_address").eq("rede", "sepolia").not("contract_address", "is", null).order("id").range(from, to).abortSignal(timeout()),
+export async function loadPublishedContracts(admin: SupabaseClient): Promise<{ offering: `0x${string}`; token: `0x${string}` | null }[]> {
+  const rows = await readAll<{ contract_address: string; token_address: string | null }>((from, to) =>
+    admin.from("offerings").select("id, contract_address, token_address").eq("rede", "sepolia").not("contract_address", "is", null).order("id").range(from, to).abortSignal(timeout()),
   );
-  const all = [...configuredOfferings().map(({ offering }) => offering), ...rows.map((row) => row.contract_address)];
+  const lower = (address: string) => address.toLowerCase() as `0x${string}`;
+  return rows.map((row) => ({ offering: lower(row.contract_address), token: row.token_address ? lower(row.token_address) : null }));
+}
+
+/** Every Sepolia offering of the site, lowercase: the configured ones, then the published ones. */
+export async function loadSepoliaOfferings(admin: SupabaseClient): Promise<`0x${string}`[]> {
+  const published = await loadPublishedContracts(admin);
+  const all = [...configuredOfferings(), ...published].map(({ offering }) => offering);
   return [...new Set(all.map((address) => address.toLowerCase() as `0x${string}`))];
 }
 

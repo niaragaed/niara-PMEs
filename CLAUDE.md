@@ -382,6 +382,12 @@ wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the serv
   client code calls. New client code that needs another read must add it there, with its parameters.
   Writes never pass through it: the visitor's wallet sends them through its own RPC.
 - It refuses a request from another origin, a body over 64 KB and a batch over 20 calls.
+- **Only our contracts** (`src/lib/web3/knownContracts.ts`): an `eth_call`, and every read inside a multicall,
+  must name a contract of the environment variables, an offering or token written in the database on
+  confirmation, or the payment token (`moeda()`) of one of them. Anything else gets a 400 before it costs
+  anything. During a publication the page only reads the receipt, by the transaction's hash; the new contract
+  is known from the moment `confirmPublication()` writes it, after checking the orchestrator's event and the
+  factories. Never let something the visitor sends make a contract known.
 - **Shared reads** (`src/lib/web3/sharedReads.ts`): identical reads of all visitors cost one call every
   12 s (3 s for `eth_blockNumber`). Errors, and transactions that aren't mined, are never kept. A page must
   not expect a newer answer than that, except after its own transaction: the answer with the receipt sets
@@ -2442,6 +2448,7 @@ src/
                        networks), allowlisted reads
     web3/serverRpc.ts  the server's Sepolia client (SEPOLIA_RPC_URL) and
                        safeErrorText(), which keeps the URL out of errors
+    web3/knownContracts.ts  which contracts the browser may read
     web3/sharedReads.ts  one Sepolia read for everybody who asks for the same thing
     web3/rpcQuota.ts   how many Sepolia reads one visitor may make, see
                        "Sepolia reads of the browser"

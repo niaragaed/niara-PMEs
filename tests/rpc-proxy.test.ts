@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, beforeEach, test, type TestContext } from "node:test";
 import { getBalance, getBlockNumber, getGasPrice, getPublicClient } from "wagmi/actions";
-import { encodeFunctionData } from "viem";
+import { type Abi, encodeFunctionData, multicall3Abi } from "viem";
 import { POST } from "@/app/api/rpc/sepolia/route";
 import { mockBrlAbi } from "@/lib/web3/abis/mockBrl";
 import { config } from "@/lib/web3/config";
@@ -16,7 +16,9 @@ import { reset, state } from "./support/state";
 // counters are the real migration on a real Postgres.
 
 const SITE = "https://site.test";
+/** The payment token that is configured. */
 const TOKEN = address(0xc0);
+const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const KEY = "SECRET-RPC-KEY-0123456789";
 let db: Database;
 /** Each test is another visitor: the site remembers a refusal until the end of the minute. */
@@ -28,7 +30,7 @@ before(async (t) => {
 beforeEach(async () => {
   reset();
   visitor = `198.51.100.${++tests}`;
-  await db.exec("truncate rpc_usage");
+  await db.exec("truncate rpc_usage, offerings cascade");
   state.admin = databaseClient(db);
 });
 
@@ -37,6 +39,9 @@ async function setup(t: TestContext) {
   for (const method of ["log", "info", "warn", "error"] as const) t.mock.method(console, method, (...args: unknown[]) => printed.push(args.map(String).join(" ")));
   const chain = await mockChain(t, { head: 1000, finalized: 990, deployed: {}, contracts: { [TOKEN]: { balanceOf: BigInt(7), decimals: 18 } } });
   process.env.SEPOLIA_RPC_URL = chain.url;
+  process.env.NEXT_PUBLIC_MOCKBRL_ADDRESS = TOKEN;
+  delete process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN;
+  delete process.env.NEXT_PUBLIC_ORQUESTRADOR_ADDRESS;
   return { chain, printed };
 }
 
@@ -55,6 +60,11 @@ let asked = 0;
 const batch = (size: number) => Array.from({ length: size }, (_, id) => call("eth_getTransactionReceipt", [hash(1_000_000 + asked++)], id));
 const one = () => batch(1)[0];
 const balance = (data = encodeFunctionData({ abi: mockBrlAbi, functionName: "balanceOf", args: [TOKEN] })) => call("eth_call", [{ to: TOKEN, data }, "latest"]);
+/** One eth_call, and the same reads through Multicall3, which is how wagmi sends them. */
+const ethCall = (to: string, data: string, id: unknown = 1) => call("eth_call", [{ to, data }, "latest"], id);
+const DECIMALS = encodeFunctionData({ abi: mockBrlAbi, functionName: "decimals" });
+const together = (...targets: string[]) =>
+  encodeFunctionData({ abi: multicall3Abi, functionName: "aggregate3", args: [targets.map((target) => ({ target: target as `0x${string}`, allowFailure: true, callData: DECIMALS }))] });
 /** Time only passes when the test says so, for the site and for the database. */
 const clock = (t: TestContext, now = Date.UTC(2027, 0, 1, 12)) => {
   t.mock.timers.enable({ apis: ["Date"], now });
@@ -89,6 +99,73 @@ test("only the reads of the site are forwarded", async (t) => {
   assert.equal((await send([call("eth_blockNumber"), call("eth_sendRawTransaction", ["0x02"], 2)])).status, 400);
   assert.equal((await send([call("eth_blockNumber"), call("eth_gasPrice")])).status, 400);
   assert.deepEqual(chain.calls, [], "a refused call reached the RPC");
+});
+
+test("only the site's own contracts are read, and another one is refused before it costs anything", async (t) => {
+  const { chain } = await setup(t);
+  const [token, offering, orchestrator, other] = [address(0xd1), address(0xd2), address(0xd3), address(0xe1)];
+  for (const contract of [token, offering, orchestrator, other]) chain.contracts[contract] = { decimals: 18 };
+  chain.contracts[offering].moeda = TOKEN;
+  process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN = `${token}:${offering}`;
+  process.env.NEXT_PUBLIC_ORQUESTRADOR_ADDRESS = orchestrator.replace("d3", "D3");
+  for (const contract of [TOKEN, token, offering, orchestrator]) assert.equal((await send(ethCall(contract, DECIMALS))).status, 200, contract);
+  assert.equal((await send(ethCall(MULTICALL3, together(TOKEN, token, offering, orchestrator)))).status, 200);
+  const balance = encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [other] });
+  assert.equal((await send(ethCall(MULTICALL3, balance))).status, 200, "a wallet's own balance");
+
+  // To be sure that `other` isn't a payment token, the site asks the offering for its own once a day.
+  const before = chain.calls.length;
+  assert.equal((await send(ethCall(other, DECIMALS))).status, 400);
+  assert.equal(chain.calls.length, before + 1);
+  const aggregate = encodeFunctionData({ abi: multicall3Abi as Abi, functionName: "aggregate3", args: [[{ target: MULTICALL3, allowFailure: true, callData: together(other) }]] });
+  for (const body of [
+    ethCall(other, DECIMALS), ethCall(MULTICALL3, together(TOKEN, other)), [ethCall(TOKEN, DECIMALS), ethCall(other, DECIMALS, 2)],
+    // Multicall3 in a shape the site never sends: inside itself, another function, or nothing readable.
+    ethCall(MULTICALL3, aggregate), ethCall(MULTICALL3, "0x252dba42"), ethCall(MULTICALL3, "0x"), ethCall(MULTICALL3, `${together(other)}`.slice(0, -64)),
+  ]) assert.equal((await send(body)).status, 400, JSON.stringify(body).slice(0, 300));
+  assert.equal(chain.calls.length, before + 1, "a refused read reached the RPC");
+  assert.ok((await usage())[0].minute_reads > before, "a refused read isn't counted");
+});
+
+test("a contract can be read as soon as its publication is confirmed, and not before", async (t) => {
+  const { chain } = await setup(t);
+  const pass = clock(t);
+  const [token, offering, money] = [address(0xd4), address(0xd5), address(0xd6)];
+  for (const contract of [token, offering, money]) chain.contracts[contract] = { decimals: 18 };
+  chain.contracts[offering].moeda = money;
+  const read = async (...contracts: string[]) => (await send(ethCall(MULTICALL3, together(...contracts)))).status;
+  const publish = (sync: string, address: string | null, share: string | null) =>
+    db.query(
+      `with issuer as (insert into issuers (legal_name, tax_id, annual_revenue_cents) values ('Test', '1', 1) returning id)
+       insert into offerings (issuer_id, target_min_cents, base_cap_cents, hard_cap_cents, opens_at, closes_at, rede, sync_status, contract_address, token_address,
+                              onchain_emissor_wallet, expected_emissor_wallet, chain_id, tx_hash)
+       select id, 1, 100, 100, now(), now() + interval '1 day', 'sepolia', $1, $2, $3, $2, $4, 11155111, $5 from issuer`,
+      [sync, address, share, offering, hash(5)],
+    );
+
+  // Signed and mined, but the server hasn't checked it yet. The page only needs the receipt, by its hash.
+  await publish("pendente", null, null);
+  chain.mined[hash(5)] = 1000;
+  assert.equal((await send(call("eth_getTransactionReceipt", [hash(5)]))).status, 200);
+  assert.equal(await read(offering), 400);
+  // confirmPublication() writes the addresses it found in the orchestrator's event.
+  await db.exec("truncate offerings cascade");
+  await publish("confirmada", offering, token);
+  assert.equal(await read(offering, token), 200, "the list from before the publication was believed");
+  assert.equal(await read(money), 200, "its payment token");
+
+  // The payment tokens are asked for once a day, not once per visitor.
+  const before = chain.calls.length;
+  pass(3600);
+  assert.equal(await read(money), 200);
+  assert.equal(chain.calls.length, before + 1);
+  // What can't be checked isn't read.
+  state.admin = databaseClient(db, (operation) => {
+    if (operation === "select offerings") throw new Error("database down");
+  });
+  pass(60);
+  assert.equal(await read(offering), 502);
+  assert.equal(chain.calls.length, before + 1);
 });
 
 test("the size of a batch and of a request is limited", async (t) => {

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { areKnown, contractsReadBy } from "@/lib/web3/knownContracts";
 import { MAX_RPC_BATCH, RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
 import { QuotaReachedError, takeRpcQuota } from "@/lib/web3/rpcQuota";
 import { safeErrorText } from "@/lib/web3/serverRpc";
@@ -48,7 +49,8 @@ const callSchema = z.strictObject({
   method: z.string(),
   params: z.unknown().optional(),
 });
-type Call = { id: number | string; method: string; params: unknown[] };
+/** `contracts`: what an eth_call reads. The other methods name no contract. */
+type Call = { id: number | string; method: string; params: unknown[]; contracts: string[] };
 
 const refuse = (status: number, error: string, headers: Record<string, string> = {}) =>
   Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
@@ -92,7 +94,10 @@ function parseCalls(body: string): { calls: Call[]; batched: boolean } | null {
     const checked = Object.hasOwn(METHODS, method) ? METHODS[method].safeParse(params) : null;
     if (!checked?.success) return null;
     // Everything in the parameters is hexadecimal, a block name or a boolean: no meaning is in the case.
-    allowed.push({ id, method, params: JSON.parse(JSON.stringify(checked.data ?? []).toLowerCase()) });
+    const plain = JSON.parse(JSON.stringify(checked.data ?? []).toLowerCase());
+    const contracts = method === "eth_call" ? contractsReadBy(plain[0]) : [];
+    if (!contracts) return null;
+    allowed.push({ id, method, params: plain, contracts });
   }
   return { calls: allowed, batched };
 }
@@ -148,9 +153,11 @@ export async function POST(request: Request) {
 
   try {
     await count({ reads: calls.length });
+    const pay = () => count({ calls: 1 });
+    if (!(await areKnown([...new Set(calls.flatMap(({ contracts }) => contracts))], pay))) return refuse(400, "contract not allowed");
     const own = ownBlock(request);
     // One refusal refuses the batch, but what was already paid for is still finished and shared.
-    const settled = await Promise.allSettled(calls.map((call) => read(call, () => count({ calls: 1 }), own)));
+    const settled = await Promise.allSettled(calls.map((call) => read(call, pay, own)));
     const answers = settled.map((answer) => {
       if (answer.status === "rejected") throw answer.reason;
       return answer.value;
@@ -163,6 +170,6 @@ export async function POST(request: Request) {
       return refuse(429, "too many requests", { "retry-after": String(60 - new Date().getUTCSeconds()) });
     }
     console.error(`[rpc/sepolia] ${uncounted ? "refused, quota not checked: " : ""}${safeErrorText(error)}`);
-    return uncounted ? refuse(503, "temporarily unavailable") : refuse(502, "the Sepolia RPC did not answer");
+    return uncounted ? refuse(503, "temporarily unavailable") : refuse(502, "the read could not be answered");
   }
 }

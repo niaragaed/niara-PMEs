@@ -55,6 +55,11 @@ export function configuredOfferings(): OnChainOfferingAddresses[] {
   return offerings;
 }
 
+/** What is configured and well formed, like the pages below see it, but without needing all of it. */
+export function readableAddresses(): { mockBrl: `0x${string}` | null; offerings: OnChainOfferingAddresses[] } {
+  return { mockBrl: readAddress(process.env.NEXT_PUBLIC_MOCKBRL_ADDRESS), offerings: parseOfferings(process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN) };
+}
+
 /**
  * Reads the `MockBRL` address and the list of offerings from the `NEXT_PUBLIC_*` environment
  * variables. Returns `null` (never throws) when `MockBRL` is missing/malformed or the offering list
@@ -62,8 +67,7 @@ export function configuredOfferings(): OnChainOfferingAddresses[] {
  * breaking the render.
  */
 export function getOnChainAddresses(): OnChainAddresses | null {
-  const mockBrl = readAddress(process.env.NEXT_PUBLIC_MOCKBRL_ADDRESS);
-  const offerings = parseOfferings(process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN);
+  const { mockBrl, offerings } = readableAddresses();
 
   if (!mockBrl || offerings.length === 0) return null;
 
