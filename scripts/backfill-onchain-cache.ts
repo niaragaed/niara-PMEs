@@ -1,5 +1,5 @@
 // Brings the Sepolia events of a development or preview database up to the finalized block in one go,
-// without the 5-minute limit of the scheduled route. It runs the same sync (src/lib/web3/eventsSync.ts): it
+// without the 5-minute limit and the daily budget of the scheduled route. It runs the same sync (src/lib/web3/eventsSync.ts): it
 // saves after every window, so it can be stopped with Ctrl+C and started again.
 //
 // Never for production: its schedule catches up by itself, and its keys must not be in a local file.
@@ -22,6 +22,8 @@ async function main() {
   const report = await syncOnChainEvents({
     admin,
     budgetMs: Infinity,
+    // No daily budget either: on a Free plan key the whole history costs several million compute units.
+    spend: async () => {},
     whenAnotherRunIsFaster: "continue",
     onWindow: ({ to, finalized, newEvents }) => {
       if (Date.now() < nextLine) return;

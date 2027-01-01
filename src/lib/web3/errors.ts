@@ -13,8 +13,10 @@ import {
   RpcRequestError,
   TimeoutError,
   UserRejectedRequestError,
+  WaitForTransactionReceiptTimeoutError,
 } from "viem";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { READS_USED_UP } from "./rpcProxyPath";
 import { MissingRpcUrlError, safeErrorText } from "./serverRpc";
 
 // Custom error names (Solidity `error X()`) -> message, in the dictionary (chainErrors.evm.custom).
@@ -59,6 +61,9 @@ export function describeOnChainError(error: unknown, messages: EvmErrorMessages)
   if (error instanceof MissingRpcUrlError) return messages.rpcUnavailable;
 
   if (error instanceof BaseError) {
+    // The route of the browser's reads or the server's own budget (rpcBudget.ts) has nothing left today.
+    if (error.walk((e) => (e as { code?: unknown }).code === READS_USED_UP)) return messages.readsUsedUp;
+    if (error.walk((e) => e instanceof WaitForTransactionReceiptTimeoutError)) return messages.confirmationNotRead;
     if (error.walk((e) => e instanceof UserRejectedRequestError)) {
       return messages.userRejected;
     }

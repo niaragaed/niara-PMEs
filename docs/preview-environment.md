@@ -69,7 +69,7 @@ order. Most of them can only run once.
 | `0021_revoke_api_role_table_access` | Takes every table privilege from `anon` and `authenticated`, which older projects grant automatically. Changes nothing on a new project |
 | `0022_function_and_default_privileges` | Takes EXECUTE on every function from everyone except `service_role`, and stops new tables, sequences and functions from giving the API roles anything |
 | `0023_onchain_events` | Events and cursors of the Sepolia sync, one cursor per offering, and `save_onchain_window`. They replace the tables of `0012` to `0014`, which stay |
-| `0024_rpc_quota` | Counters of the Sepolia reads each visitor makes through the site, and `take_rpc_quota`. Without it the site refuses those reads |
+| `0024_rpc_quota` | Counters of the Sepolia reads of each visitor and of the daily budgets, and `take_rpc_quota`. Without it the site reads nothing from Sepolia |
 
 ## 3. Check the tables and the buckets
 
@@ -157,6 +157,7 @@ The command asks for the value, so it doesn't end up in the shell history.
 | `NIARA_ENV` | `demo` |
 | `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
 | `SEPOLIA_RPC_URL` | **Preview's own**, sensitive. An Alchemy Sepolia URL with a key that production doesn't use, and that isn't limited to a domain. Without it no page shows anything from Sepolia and publishing there can't be confirmed |
+| `SEPOLIA_BROWSER_CU_PER_DAY` | Optional: what all visitors together may spend per day (see "What the Sepolia reads cost"). Empty means 150,000 |
 | `NEXT_PUBLIC_MOCKBRL_ADDRESS`, `NEXT_PUBLIC_OFERTAS_ONCHAIN`, `NEXT_PUBLIC_ORQUESTRADOR_ADDRESS` | Same as production: public testnet addresses |
 | `DATABASE_URL`, `DIRECT_URL` | Don't set. The site doesn't read them, and production's must not be in Preview |
 
@@ -299,6 +300,44 @@ actions of the dashboard and some extensions) gets that role's own default privi
 can't change. Close what it names with
 `revoke all on <kind> <name> from public, anon, authenticated;`, as the role that owns the object.
 
+## What the Sepolia reads cost
+
+Alchemy counts compute units (CU), per account and month, whichever key is used. Its prices for the
+methods the site calls, as published on 2026-12-31
+([current list](https://www.alchemy.com/docs/reference/compute-unit-costs)):
+
+| Method | CU |
+|---|---|
+| `eth_getLogs` | 60 |
+| `eth_call`, however many reads the multicall inside it holds | 26 |
+| `eth_getCode`, `eth_gasPrice`, `eth_getBlockByNumber`, `eth_getTransactionByHash`, `eth_getTransactionReceipt` | 20 |
+| `eth_blockNumber` | 10 |
+
+A batch costs the sum of its calls. The site pays for every request in the database before sending it
+(`take_rpc_quota`, migration `0024`), and each part of it has its own budget per UTC day, so no part can
+stop another. The prices and the budgets are in `src/lib/web3/rpcBudget.ts`: change the prices there when
+Alchemy changes them.
+
+| Part | CU per day | When it is used up |
+|---|---|---|
+| Visitors' browsers, all together | 150,000, or `SEPOLIA_BROWSER_CU_PER_DAY` | The pages say so, in the visitor's language |
+| `/socios` | 400,000 | It shows what is saved, and which blocks are missing |
+| Publication checks | 100,000 | The offering stays pending; the next visit checks it again |
+| Hourly sync | 200,000 | It answers 503, and continues the next day from where it stopped |
+
+The first refusal of the day is logged once: `[rpc budget] "<part>" used up its <number> CU of today`.
+How much was spent:
+
+```sql
+select day, scope, spent_cu, refused from rpc_budget order by day desc, scope;
+```
+
+**What is stored.** `rpc_usage` has one row per visitor and UTC day: three counters, the minute they belong
+to, and an HMAC-SHA256 of the IP address (of the /64 network, for IPv6) whose key only the server has and
+which changes every day. It never holds the address. The first visitor or hourly sync of each UTC day
+deletes the rows of the days before, so in production they last 25 hours at most. `rpc_budget` has one row
+per day and part, with nothing about visitors, and is deleted after 30 days.
+
 ## Release order
 
 The new code needs the database and the variables first, and the code in production works with them.
@@ -379,8 +418,9 @@ from pg_default_acl where defaclnamespace in (0, 'public'::regnamespace) order b
 select to_regclass('public.onchain_cursors') as cursors, to_regclass('public.onchain_events') as events,
        to_regprocedure('public.save_onchain_window(bigint, bigint, text[], jsonb)') as save_function;
 
--- 0024: must return two nulls before, and two names after
-select to_regclass('public.rpc_usage') as usage, to_regprocedure('public.take_rpc_quota(text, integer, integer, integer, integer, integer)') as quota_function;
+-- 0024: must return three nulls before, and three names after
+select to_regclass('public.rpc_usage') as usage, to_regclass('public.rpc_budget') as budget,
+       to_regprocedure('public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer, integer)') as quota_function;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -397,7 +437,7 @@ and `0020` doesn't remove it.
 | `0022` | Fifth query above | `everyone`, `anon` and `authenticated` are `false` on every row; `server` is `true` for `settle_offering`, `mark_offering_settled` and `confirm_investment` |
 | `0022` | Sixth query above | For `created_by = postgres`: no `anon=` or `authenticated=`, and one row `any schema`, kind `f`, with only `postgres=X/postgres`. Rows of `supabase_admin` don't change: `postgres` has no permission to. They only affect objects that Supabase itself creates |
 | `0023` | Seventh query above | Three names. The first query then shows both tables with every value `true`, the fourth still returns no rows, and the fifth shows `save_onchain_window` with only `server` = `true` |
-| `0024` | Eighth query above | Two names. The first query then shows `rpc_usage` with every value `true`, the fourth still returns no rows, and the fifth shows `take_rpc_quota` with only `server` = `true` |
+| `0024` | Eighth query above | Three names. The first query then shows `rpc_usage` and `rpc_budget` with every value `true`, the fourth still returns no rows, and the fifth shows `take_rpc_quota` with only `server` = `true` |
 
 Then run `npm run check:db-privileges` (above) against production. It must pass.
 
@@ -432,6 +472,7 @@ no failure of the site can be fixed that way. `tests/db-rollback.test.ts` runs t
 - **`0024`:** leave it in place: older deployments don't use it. Going back to one of them also puts the
   old public RPC key back in the browser code, and once that key is revoked they show nothing from
   Sepolia there, so fix the current one instead. To remove it anyway, only while no deployment with
-  `/api/rpc/sepolia` is in use, because that route refuses every read without the function:
-  `drop function public.take_rpc_quota(text, integer, integer, integer, integer, integer);`
-  `drop table public.rpc_usage;`
+  `/api/rpc/sepolia` is in use, because that route, the sync, `/socios` and the publication checks read
+  nothing without the function:
+  `drop function public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer, integer);`
+  `drop table public.rpc_usage, public.rpc_budget;`

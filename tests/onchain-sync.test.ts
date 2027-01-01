@@ -336,8 +336,54 @@ test("the cron answers 200 only when everything is saved, and 5xx otherwise", as
   assert.deepEqual(await cron(), { status: 200, body: done });
 
   chain.finalized = 150;
-  state.admin = databaseClient(db, (operation) => operation.startsWith("rpc") && gone());
+  state.admin = databaseClient(db, (operation) => operation === "rpc save_onchain_window" && gone());
   assert.deepEqual(await cron(), { status: 503, body: { ...done, ok: false, from: null, to: null, finalized: 150, blocksBehind: 50, windows: 0, newEvents: 0, problems: ["connection lost"] } });
+});
+
+test("visitors and /socios can use up their budgets, and the sync still saves everything", async (t) => {
+  const logs = [{ offering: A, block: 500, tx: hash(1), index: 0 }];
+  const { chain, printed } = await setup(t, { head: 1000, finalized: 900, deployed: { [A]: 100 }, logs });
+  await db.exec("insert into rpc_budget (day, scope, spent_cu) select (now() at time zone 'utc')::date, scope, 1000000 from unnest(array['browser', 'partners', 'publication']) scope");
+  assert.equal((await cron()).status, 200);
+  assert.deepEqual(await savedEvents(), names(logs));
+
+  // /socios shows what is saved and says which blocks are missing. It asks the chain for nothing.
+  const calls = chain.calls.length;
+  const { shown, status } = await visit();
+  assert.deepEqual(shown, [[500, true]]);
+  assert.deepEqual(status.missing, { from: 901, to: null, since: null });
+  assert.equal(chain.calls.length, calls);
+  assert.ok(printed.some((line) => line.includes('"partners" used up its 400000 CU')), printed.join("\n"));
+  // Five calls paid one by one, at their own price, and the rest from one pack (see spendInPacks).
+  const { rows } = await db.query<{ spent: number }>("select spent_cu as spent from rpc_budget where scope = 'sync'");
+  const price: Record<string, number> = { eth_getLogs: 60 };
+  assert.ok(chain.calls.length > 5);
+  assert.deepEqual(rows, [{ spent: chain.calls.slice(0, 5).reduce((sum, { method }) => sum + (price[method] ?? 20), 0) + 1200 }]);
+});
+
+test("without budget or without its counter the sync reads nothing and loses nothing", async (t) => {
+  const logs = [{ offering: A, block: 500, tx: hash(1), index: 0 }];
+  let down = true;
+  const hook = (operation: string) => void (down && operation === "rpc take_rpc_quota" && gone());
+  const { chain, sync, time } = await setup(t, { head: 1000, finalized: 900, deployed: { [A]: 100 }, logs }, { hook });
+  const report = await sync();
+  assert.equal(report.ok, false);
+  assert.match(report.problems.join(), /take_rpc_quota: connection lost/);
+  assert.deepEqual(chain.calls, []);
+
+  down = false;
+  await db.exec("insert into rpc_budget (day, scope, spent_cu) values ((now() at time zone 'utc')::date, 'sync', 199950)");
+  const start = time.now;
+  const second = await sync();
+  assert.equal(second.ok, false);
+  assert.match(second.problems.join(), /daily budget of Sepolia reads is used up/);
+  assert.ok(time.now - start <= 1000, "it waited for a budget that only comes back tomorrow");
+  assert.deepEqual(await savedEvents(), []);
+  // The next day.
+  await db.exec("update rpc_budget set day = day - 1");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 60_000 });
+  assert.equal((await sync()).ok, true);
+  assert.deepEqual(await savedEvents(), names(logs));
 });
 
 test("without SEPOLIA_RPC_URL the sync fails naming it, and doesn't use a public RPC", async (t) => {
@@ -360,7 +406,7 @@ test("the RPC URL and its key never reach a log or an answer", async (t) => {
   // Some providers repeat the address in the error itself.
   chain.refuse = () => ({ status: 401, message: `Must be authenticated! ${chain.url} key ${url.pathname.split("/")[2]}` });
   seen.push(JSON.stringify(await cron()), JSON.stringify((await readOnChainActivity()).status));
-  const failure = await publicClient().getBlockNumber().catch((error: unknown) => error);
+  const failure = await publicClient(async () => {}).getBlockNumber().catch((error: unknown) => error);
   assert.ok(String(failure).includes("SECRET-RPC-KEY"), "the test no longer has an error with the key in it");
   seen.push(describeOnChainError(failure, en.chainErrors.evm), describeOnChainError(new Error(chain.url), en.chainErrors.evm));
   // Nobody answers.

@@ -14,6 +14,7 @@ import { mockBrlAbi } from "./abis/mockBrl";
 import { ofertaCaptacaoAbi } from "./abis/ofertaCaptacao";
 import { findDeployBlock, type OnChainEvent, readPreviousWindow, WindowSize } from "./eventsCore";
 import { loadCursors, loadEvents, loadSepoliaOfferings } from "./eventsStore";
+import { spendFrom } from "./rpcBudget";
 import { createRpcReader } from "./rpcReader";
 import { publicClient, safeErrorText, singleAttemptClient } from "./serverRpc";
 
@@ -71,7 +72,8 @@ type LiveRead = {
 async function readLive(admin: SupabaseClient, offerings: `0x${string}`[]): Promise<LiveRead> {
   const cursors = await loadCursors(admin);
   const live: LiveRead = { finalized: null, head: null, readFrom: null, events: [], starts: {}, gap: null };
-  const rpc = createRpcReader({ budgetMs: BUDGET_MS, paceMs: 100, maxRequests: MAX_REQUESTS });
+  const spend = spendFrom(admin, "partners");
+  const rpc = createRpcReader({ spend, budgetMs: BUDGET_MS, paceMs: 100, maxRequests: MAX_REQUESTS });
   const stopped = (error: unknown) => console.error(`[socios] couldn't read all the newest Sepolia blocks: ${safeErrorText(error)}`);
 
   // The last block of each offering that is in the database; null if it isn't known.
@@ -112,7 +114,7 @@ async function readLive(admin: SupabaseClient, offerings: `0x${string}`[]): Prom
     if (from < live.readFrom) {
       live.gap = { from, since: null };
       try {
-        const { timestamp } = await singleAttemptClient().getBlock({ blockNumber: from });
+        const { timestamp } = await singleAttemptClient(spend).getBlock({ blockNumber: from });
         live.gap.since = new Date(Number(timestamp) * 1000).toISOString();
       } catch (error) {
         stopped(error);
@@ -190,7 +192,7 @@ export async function readContractFacts(admin: SupabaseClient = createAdminClien
         { address: addresses.mockBrl, abi: mockBrlAbi as Abi, functionName: "symbol" },
         ...offerings.map((address) => ({ address, abi: ofertaCaptacaoAbi as Abi, functionName: "taxaBps" })),
       ];
-      const [decimals, symbol, ...fees] = await publicClient().multicall({ allowFailure: false, contracts });
+      const [decimals, symbol, ...fees] = await publicClient(spendFrom(admin, "partners")).multicall({ allowFailure: false, contracts });
       return { facts: { mockBrlDecimals: Number(decimals), mockBrlSymbol: String(symbol), feeBpsByOffering: fees.map(Number) } };
     } catch (error) {
       return { problem: safeErrorText(error) };

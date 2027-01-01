@@ -67,6 +67,8 @@ export function RealPositionCard() {
         </div>
       ) : !isOnSepolia ? (
         <p className="mt-4 text-sm text-on-military">{t.wrongNetwork}</p>
+      ) : !terms.ready || !position.ready ? (
+        <p className="mt-4 text-sm text-on-military-muted">{terms.errorMessage ?? position.errorMessage ?? dict.investOnChain.loading}</p>
       ) : position.invested === BigInt(0) ? (
         <p className="mt-4 text-sm text-on-military-muted">{t.noPosition}</p>
       ) : (

@@ -4,6 +4,7 @@
 // the scripts and errors.ts can import it; in a browser the variable simply doesn't exist.
 import { createPublicClient, http } from "viem";
 import { sepolia } from "wagmi/chains";
+import type { Spend } from "./rpcBudget";
 
 export const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -21,13 +22,16 @@ export function serverRpcUrl(): string {
   return url;
 }
 
-export function publicClient() {
-  return createPublicClient({ chain: sepolia, transport: http(serverRpcUrl(), { batch: true }) });
+/** Every request, retries included, is paid for before it is sent. */
+const paidBy = (spend: Spend) => ({ onFetchRequest: (_: Request, { body }: RequestInit) => spend(String(body)) });
+
+export function publicClient(spend: Spend) {
+  return createPublicClient({ chain: sepolia, transport: http(serverRpcUrl(), { batch: true, ...paidBy(spend) }) });
 }
 
 /** One request per call and no retries of its own: src/lib/web3/rpcReader.ts decides when to retry. */
-export function singleAttemptClient() {
-  return createPublicClient({ chain: sepolia, transport: http(serverRpcUrl(), { retryCount: 0, timeout: REQUEST_TIMEOUT_MS }) });
+export function singleAttemptClient(spend: Spend) {
+  return createPublicClient({ chain: sepolia, transport: http(serverRpcUrl(), { retryCount: 0, timeout: REQUEST_TIMEOUT_MS, ...paidBy(spend) }) });
 }
 
 /** The RPC URL, and every part of it that can be a key. scripts/check-client-bundle.ts looks for them. */

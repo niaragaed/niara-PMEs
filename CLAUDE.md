@@ -395,8 +395,16 @@ wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the serv
   must wait with `waitForTransactionReceipt` and then refetch.
 - `take_rpc_quota()` (migration 0024, `src/lib/web3/rpcQuota.ts`) counts for every server instance, per
   visitor: calls that reach the RPC (300 a minute, 20,000 a day) and, apart, everything asked for (3,000 a
-  minute). It stores a keyed hash of the IP that changes every day, never the IP. If the count fails, the
-  read is refused.
+  minute). It stores a keyed hash of the IP that changes every day, never the IP.
+- **Daily budgets** (`src/lib/web3/rpcBudget.ts`, same function): every Sepolia request of the site, the
+  server's own included, is paid in Alchemy's compute units before it is sent. The browser route
+  (`SEPOLIA_BROWSER_CU_PER_DAY`, 150,000), `/socios`, the publication checks and the sync each have their own,
+  so visitors can never stop the sync. A new server client needs a `spend`, and a new method its price in
+  `CU`. If the count fails, nothing is read. Used up = HTTP 200 with the JSON-RPC error `READS_USED_UP`,
+  which viem doesn't repeat and `describeOnChainError()` translates.
+- A poll of a visible page costs budget: don't poll what can't change (`moeda()`, decimals), and poll a
+  wallet's position slowly (only its own transactions change it). React Query stops in a hidden tab; a
+  `setInterval` that reads a chain must check `document.hidden` itself.
 - `npm run build` ends with `scripts/check-client-bundle.ts`, which fails if an RPC URL with a key is in a
   file that a browser can download.
 
@@ -453,7 +461,7 @@ or investor) before summing, never in JS.
   `deploy_block` to `last_synced_block` was read) and `onchain_events` (key `(tx_hash, log_index)`).
   `save_onchain_window()` saves a window's events and moves its cursors in one transaction, and refuses
   (`PT409`) if another run moved a cursor first. The tables of `0012`–`0014` are kept, unused by new code.
-- **`0024_rpc_quota.sql`**: `rpc_usage` and `take_rpc_quota()`, see "Sepolia reads of the browser" above.
+- **`0024_rpc_quota.sql`**: `rpc_usage`, `rpc_budget` and `take_rpc_quota()`, see "Sepolia reads of the browser" above.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -2452,6 +2460,7 @@ src/
     web3/sharedReads.ts  one Sepolia read for everybody who asks for the same thing
     web3/rpcQuota.ts   how many Sepolia reads one visitor may make, see
                        "Sepolia reads of the browser"
+    web3/rpcBudget.ts  what each part of the site may spend at the RPC per day
     web3/eventsSync.ts syncOnChainEvents(): the only sync (cron + backfill),
                        see "/socios screen". Uses rpcReader.ts (retries, 429,
                        time budget), eventsCore.ts (one window of getLogs)

@@ -1666,6 +1666,7 @@ export const pt = {
     },
   },
   investOnChain: {
+    loading: "Lendo esta oferta na rede Sepolia…",
     meta: {
       title: "Investir — on-chain real (Sepolia e Solana)",
       description: "Fluxo de investimento com transações reais assinadas na testnet Sepolia e na Solana Devnet.",
@@ -2188,6 +2189,10 @@ export const pt = {
         `A transação reverteu on-chain${detail ? `: ${detail}` : " (motivo não identificado pelo ABI)"}.`,
       insufficientEth: "Saldo de ETH de Sepolia insuficiente para pagar o gas desta transação.",
       rpcUnavailable: "Não foi possível falar com o RPC de Sepolia. Tente novamente em instantes.",
+      readsUsedUp:
+        "O site já usou todas as leituras da rede Sepolia de hoje, então estes dados não podem ser mostrados nem atualizados. Elas voltam às 21h de Brasília (00:00 UTC). Nada do que você já enviou se perde: a sua carteira mostra as suas transações.",
+      confirmationNotRead:
+        "A sua transação foi enviada, mas o site não conseguiu ler a confirmação. Confira na sua carteira antes de tentar de novo.",
       unknown: "Erro desconhecido ao processar a transação.",
       approveReverted: "A aprovação (approve) de MockBRL reverteu on-chain — o aporte não foi tentado.",
       contractNotConfigured: "Contrato não configurado.",

@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { shared } from "@/lib/shared-cache";
-import { QuotaReachedError } from "./rpcQuota";
+import { QuotaReachedError } from "./rpcBudget";
 import { redactRpc, serverRpcUrl } from "./serverRpc";
 
 // One Sepolia read for everybody who asks for the same thing. The browser route answers from here, so
@@ -20,6 +20,9 @@ const answerSchema = z.object({
   error: z.object({ code: z.number(), message: z.string(), data: z.unknown().optional() }).optional(),
 });
 const bytes = z.string().regex(/^0x([0-9a-f]{2})*$/i);
+
+/** Runs before a call goes to the RPC, and stops it by throwing. */
+export type Pay = (method: string) => Promise<void>;
 
 export type RpcAnswer = { result: unknown } | { error: { code: number; message: string; data?: unknown } };
 
@@ -58,13 +61,13 @@ const isMined = (method: string, result: unknown) =>
  * Identical reads at the same moment wait for the same answer. `pay` runs only if this read really goes
  * to the RPC, right before it, and stops it by throwing.
  */
-export async function sharedRead(method: string, params: unknown[], pay: () => Promise<void>, seconds = method === "eth_blockNumber" ? BLOCK_NUMBER_SECONDS : SHARED_SECONDS): Promise<RpcAnswer> {
+export async function sharedRead(method: string, params: unknown[], pay: Pay, seconds = method === "eth_blockNumber" ? BLOCK_NUMBER_SECONDS : SHARED_SECONDS): Promise<RpcAnswer> {
   for (;;) {
     let paidHere = false;
     try {
       return await shared("sepolia-read", [method, JSON.stringify(params)], seconds, async () => {
         paidHere = true;
-        await pay();
+        await pay(method);
         const answer = await send(method, params);
         if ("error" in answer || answer.result === null || !isMined(method, answer.result)) throw new NotSharedError(answer);
         return answer;

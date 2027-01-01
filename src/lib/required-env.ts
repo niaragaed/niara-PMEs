@@ -3,6 +3,8 @@
 // creates a Supabase client on every request. Next.js copies every NEXT_PUBLIC_ value into the code
 // during the build, so setting them afterwards needs a new build, and a secret key in one of them is
 // published to every visitor.
+import { browserBudget } from "./web3/rpcBudget";
+
 const URL_NAME = "NEXT_PUBLIC_SUPABASE_URL";
 const REQUIRED = [URL_NAME, "NEXT_PUBLIC_SUPABASE_ANON_KEY"] as const;
 
@@ -44,6 +46,12 @@ export function assertRequiredEnv(env: Record<string, string | undefined> = proc
           "Use the publishable key, and replace this secret key if it was ever deployed.",
       );
     }
+  }
+
+  try {
+    browserBudget(env);
+  } catch (error) {
+    problems.push((error as Error).message);
   }
 
   if (problems.length === 0) return;

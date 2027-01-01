@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import { areKnown, contractsReadBy } from "@/lib/web3/knownContracts";
+import { QuotaReachedError } from "@/lib/web3/rpcBudget";
 import { MAX_RPC_BATCH, RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
-import { QuotaReachedError, takeRpcQuota } from "@/lib/web3/rpcQuota";
+import { takeRpcQuota } from "@/lib/web3/rpcQuota";
 import { safeErrorText } from "@/lib/web3/serverRpc";
-import { type RpcAnswer, SHARED_SECONDS, sharedRead } from "@/lib/web3/sharedReads";
+import { type Pay, type RpcAnswer, SHARED_SECONDS, sharedRead } from "@/lib/web3/sharedReads";
 
 // The browser's Sepolia reads (src/lib/web3/config.ts points wagmi here). The RPC key stays on the
 // server. Only what the site's pages call gets through; everything the visitor signs goes from the
@@ -110,7 +111,7 @@ function ownBlock(request: Request): number | null {
 
 const isRevert = (error: { code: number; message: string; data?: unknown }) => error.code === 3 || error.data !== undefined || /revert/i.test(error.message);
 
-async function read({ method, params }: Call, pay: () => Promise<void>, own: number | null): Promise<RpcAnswer> {
+async function read({ method, params }: Call, pay: Pay, own: number | null): Promise<RpcAnswer> {
   if (method !== "eth_call" || params[1] !== "latest" || own === null) return sharedRead(method, params, pay);
   const answer = await sharedRead(method, [params[0], `0x${own.toString(16)}`], pay);
   // A node that hasn't got that block yet. viem tries again after a 502, and never after this error.
@@ -145,7 +146,7 @@ export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null;
   // Uncounted reads could spend the whole quota, so without the counter there are none.
   let uncounted = false;
-  const count = (amount: { reads?: number; calls?: number }) =>
+  const count = (amount: Parameters<typeof takeRpcQuota>[1]) =>
     takeRpcQuota(ip, amount).catch((error: unknown) => {
       uncounted ||= !(error instanceof QuotaReachedError);
       throw error;
@@ -153,19 +154,21 @@ export async function POST(request: Request) {
 
   try {
     await count({ reads: calls.length });
-    const pay = () => count({ calls: 1 });
+    const pay: Pay = (method) => count({ method });
     if (!(await areKnown([...new Set(calls.flatMap(({ contracts }) => contracts))], pay))) return refuse(400, "contract not allowed");
     const own = ownBlock(request);
-    // One refusal refuses the batch, but what was already paid for is still finished and shared.
+    // One failure refuses the batch, but what was already paid for is still finished and shared.
     const settled = await Promise.allSettled(calls.map((call) => read(call, pay, own)));
     const answers = settled.map((answer) => {
-      if (answer.status === "rejected") throw answer.reason;
-      return answer.value;
+      if (answer.status === "fulfilled") return answer.value;
+      const { reason } = answer;
+      // Nothing more today. What is still shared in the same batch gets through.
+      if (reason instanceof QuotaReachedError && reason.code !== undefined) return { error: { code: reason.code, message: reason.message } };
+      throw reason;
     });
     return respond(calls, answers, batched, own);
   } catch (error) {
     if (error instanceof QuotaReachedError) {
-      if (error.limit === "day") return refuse(429, "daily limit reached");
       // viem waits for Retry-After and tries again. Without the header it gives up after a few seconds.
       return refuse(429, "too many requests", { "retry-after": String(60 - new Date().getUTCSeconds()) });
     }

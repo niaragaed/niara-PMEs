@@ -36,6 +36,7 @@ import { getOrchestratorContract, ORCHESTRATOR_CHAIN_ID, type OrchestratorContra
 import { participacaoTokenFactoryAbi } from "@/lib/web3/abis/participacaoTokenFactory";
 import { ofertaCaptacaoFactoryAbi } from "@/lib/web3/abis/ofertaCaptacaoFactory";
 import { ofertaCaptacaoAbi } from "@/lib/web3/abis/ofertaCaptacao";
+import { spendFrom } from "@/lib/web3/rpcBudget";
 import { publicClient } from "@/lib/web3/serverRpc";
 import { describeOnChainError } from "@/lib/web3/errors";
 import { UNIT_ON_CHAIN } from "@/lib/web3/gates";
@@ -221,7 +222,7 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
   let client;
   let receipt;
   try {
-    client = publicClient();
+    client = publicClient(spendFrom(admin, "publication"));
     receipt = await client.getTransactionReceipt({ hash: offering.tx_hash as `0x${string}` });
   } catch (err) {
     if (err instanceof TransactionReceiptNotFoundError) {
@@ -309,14 +310,21 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
   // The clones' provenance: confirms token/offering were REALLY registered by the orchestrator's
   // own factories (read from it, never from a loose env var) — "some contract exists at that
   // address" isn't enough.
-  const [tokenFactoryAddress, fundraisingFactoryAddress] = await Promise.all([
-    client.readContract({ address: orchestrator.address, abi: orchestrator.abi, functionName: "tokenFactory" }),
-    client.readContract({ address: orchestrator.address, abi: orchestrator.abi, functionName: "captacaoFactory" }),
-  ]);
-  const [tokenRegistered, offeringRegistered] = await Promise.all([
-    client.readContract({ address: tokenFactoryAddress, abi: participacaoTokenFactoryAbi, functionName: "isOferta", args: [token] }),
-    client.readContract({ address: fundraisingFactoryAddress, abi: ofertaCaptacaoFactoryAbi, functionName: "isCaptacao", args: [oferta] }),
-  ]);
+  let tokenRegistered;
+  let offeringRegistered;
+  try {
+    const [tokenFactoryAddress, fundraisingFactoryAddress] = await Promise.all([
+      client.readContract({ address: orchestrator.address, abi: orchestrator.abi, functionName: "tokenFactory" }),
+      client.readContract({ address: orchestrator.address, abi: orchestrator.abi, functionName: "captacaoFactory" }),
+    ]);
+    [tokenRegistered, offeringRegistered] = await Promise.all([
+      client.readContract({ address: tokenFactoryAddress, abi: participacaoTokenFactoryAbi, functionName: "isOferta", args: [token] }),
+      client.readContract({ address: fundraisingFactoryAddress, abi: ofertaCaptacaoFactoryAbi, functionName: "isCaptacao", args: [oferta] }),
+    ]);
+  } catch (err) {
+    // Not an answer about the offering: it stays 'pendente', and the next visit asks again.
+    return { status: "error", message: describeOnChainError(err, dict.chainErrors.evm) };
+  }
 
   if (!tokenRegistered || !offeringRegistered) {
     const reason = e.publication.notInFactories;
@@ -468,7 +476,7 @@ export async function checkConsistency(offeringId: string): Promise<CheckConsist
 
   let onchain;
   try {
-    const client = publicClient();
+    const client = publicClient(spendFrom(admin, "publication"));
     const [metaMinima, metaMaxima, precoPorCota, prazo] = await Promise.all([
       client.readContract({ address: contractAddress, abi: ofertaCaptacaoAbi, functionName: "metaMinima" }),
       client.readContract({ address: contractAddress, abi: ofertaCaptacaoAbi, functionName: "metaMaxima" }),

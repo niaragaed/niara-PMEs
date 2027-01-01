@@ -2,8 +2,10 @@
 
 import { useBalance, useConnection } from "wagmi";
 import { sepolia } from "wagmi/chains";
+import { useMemo } from "react";
 import { formatUnits } from "viem";
 import { useDictionary } from "@/lib/i18n/client";
+import { describeOnChainError } from "@/lib/web3/errors";
 
 export function ConnectionPanel() {
   const dict = useDictionary();
@@ -16,6 +18,8 @@ export function ConnectionPanel() {
     chainId: sepolia.id,
     query: { enabled: connection.isConnected && isOnSepolia && Boolean(connection.address) },
   });
+
+  const balanceError = useMemo(() => (balance.error ? describeOnChainError(balance.error, dict.chainErrors.evm) : null), [balance.error, dict]);
 
   function networkName(chainId: number | undefined) {
     if (chainId === undefined) return "—";
@@ -73,6 +77,7 @@ export function ConnectionPanel() {
         ))}
       </dl>
 
+      {balanceError && <p className="mt-4 text-xs text-value-negative">{balanceError}</p>}
       {!connection.isConnected && (
         <p className="mt-4 text-xs text-on-military-muted">{t.noConnectionNote}</p>
       )}

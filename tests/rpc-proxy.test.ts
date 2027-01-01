@@ -4,8 +4,11 @@ import { getBalance, getBlockNumber, getGasPrice, getPublicClient } from "wagmi/
 import { type Abi, encodeFunctionData, multicall3Abi } from "viem";
 import { POST } from "@/app/api/rpc/sepolia/route";
 import { mockBrlAbi } from "@/lib/web3/abis/mockBrl";
+import { en } from "@/lib/i18n/en";
+import { pt } from "@/lib/i18n/pt-br";
 import { config } from "@/lib/web3/config";
-import { RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
+import { describeOnChainError } from "@/lib/web3/errors";
+import { READS_USED_UP, RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
 import { CALLS_PER_DAY, CALLS_PER_MINUTE, READS_PER_MINUTE, visitorOf } from "@/lib/web3/rpcQuota";
 import { address, hash, mockChain } from "./support/chain";
 import { as, databaseClient, migratedDatabase, type Database } from "./support/database";
@@ -21,7 +24,7 @@ const TOKEN = address(0xc0);
 const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const KEY = "SECRET-RPC-KEY-0123456789";
 let db: Database;
-/** Each test is another visitor: the site remembers a refusal until the end of the minute. */
+/** Each test is another visitor, and the ones that use up the budget are on another day: the site remembers a refusal until the end of the minute. */
 let visitor = "203.0.113.0";
 let tests = 0;
 before(async (t) => {
@@ -30,7 +33,7 @@ before(async (t) => {
 beforeEach(async () => {
   reset();
   visitor = `198.51.100.${++tests}`;
-  await db.exec("truncate rpc_usage, offerings cascade");
+  await db.exec("truncate rpc_usage, rpc_budget, offerings cascade");
   state.admin = databaseClient(db);
 });
 
@@ -42,6 +45,7 @@ async function setup(t: TestContext) {
   process.env.NEXT_PUBLIC_MOCKBRL_ADDRESS = TOKEN;
   delete process.env.NEXT_PUBLIC_OFERTAS_ONCHAIN;
   delete process.env.NEXT_PUBLIC_ORQUESTRADOR_ADDRESS;
+  delete process.env.SEPOLIA_BROWSER_CU_PER_DAY;
   return { chain, printed };
 }
 
@@ -70,6 +74,12 @@ const clock = (t: TestContext, now = Date.UTC(2027, 0, 1, 12)) => {
   t.mock.timers.enable({ apis: ["Date"], now });
   return (seconds: number) => t.mock.timers.tick(seconds * 1000);
 };
+/** Whether the answer is "no more today", which viem doesn't ask for again. */
+const usedUp = async (body: unknown, options?: Options) => {
+  const response = await send(body, options);
+  return response.status === 200 && (await response.json()).error?.code === READS_USED_UP;
+};
+const spent = async () => (await db.query<{ scope: string; spent_cu: number; refused: boolean }>("select scope, spent_cu, refused from rpc_budget order by day desc, scope")).rows;
 const usage = async () => (await db.query<{ day_calls: number; minute_calls: number; minute_reads: number }>("select day_calls, minute_calls, minute_reads from rpc_usage order by day_calls, minute_reads")).rows;
 
 test("a read gets its answer, alone or in a batch", async (t) => {
@@ -206,10 +216,9 @@ test("the limit counts every call, and starts again each minute and each day", a
   assert.equal((await send(one())).status, 200, "the next minute");
 
   await db.exec(`update rpc_usage set day_calls = ${CALLS_PER_DAY}`);
-  const spent = await send(one());
-  assert.deepEqual([spent.status, spent.headers.get("retry-after")], [429, null]);
+  assert.ok(await usedUp(one()));
   pass(60);
-  assert.equal((await send(one())).status, 429, "the next minute of a used up day");
+  assert.ok(await usedUp(one()), "the next minute of a used up day");
   pass(12 * 3600);
   assert.equal((await send(one())).status, 200, "the next day");
   assert.deepEqual(await usage(), [{ day_calls: 1, minute_calls: 1, minute_reads: 1 }], "yesterday's rows stay");
@@ -342,6 +351,56 @@ test("after a visitor's own transaction, that visitor sees the new state at once
   assert.ok(chain.calls.every(({ params }) => params[1] === undefined || params[1] === "latest" || params[1] === "0x3e9"));
 });
 
+test("all visitors together stop at the daily budget, which is logged once, and start again the next day", async (t) => {
+  const { chain, printed } = await setup(t);
+  const pass = clock(t, Date.UTC(2027, 1, 1, 12));
+  process.env.SEPOLIA_BROWSER_CU_PER_DAY = "106";
+  const second = await secondServer(t, db);
+  const from = (n: number) => ({ ip: `192.0.2.${n}` });
+  await send(call("eth_blockNumber"), from(1)); // 10
+  await send(balance(), from(2)); // 26
+  await send(call("eth_gasPrice"), from(3)); // 20
+  for (let n = 4; n < 6; n++) assert.equal((await (await send(one(), from(n))).json()).result, null); // 20 each
+  assert.deepEqual(await spent(), [{ scope: "browser", spent_cu: 96, refused: false }]);
+
+  // None of them used much. The next one would pass the budget.
+  for (let n = 6; n < 12; n++) assert.ok(await usedUp(one(), from(n)));
+  assert.equal(JSON.parse((await second({ ...from(12), body: one() })).body).error.code, READS_USED_UP);
+  const batched = await (await send([balance(), { ...one(), id: 2 }], from(13))).json();
+  assert.deepEqual([batched[0].result, batched[1].error.code], [hash(7), READS_USED_UP], "what is shared costs nothing");
+  pass(60);
+  assert.ok(await usedUp(one(), from(6)));
+  assert.equal(chain.calls.length, 5, "a refused call reached the RPC");
+  assert.deepEqual(await spent(), [{ scope: "browser", spent_cu: 96, refused: true }]);
+  const logged = [...printed, ...second.printed];
+  assert.equal(logged.length, 1, logged.join("\n"));
+  assert.match(logged[0], /"browser" used up its 106 CU of today/);
+  assert.doesNotMatch(logged[0], /192\.0|http|127\.0/);
+
+  pass(12 * 3600);
+  assert.equal((await send(one(), from(6))).status, 200);
+  assert.equal(chain.calls.length, 6, "the next day");
+  assert.deepEqual(await spent(), [{ scope: "browser", spent_cu: 20, refused: false }, { scope: "browser", spent_cu: 96, refused: true }]);
+  assert.equal((await usage()).length, 1, "yesterday's visitors are still stored");
+  // The totals say nothing about anybody, and stay for a month.
+  pass(31 * 86_400);
+  await send(one(), from(6));
+  assert.equal((await spent()).length, 1);
+});
+
+test("two servers share the budget", async (t) => {
+  const { chain } = await setup(t);
+  clock(t, Date.UTC(2027, 2, 1, 12));
+  process.env.SEPOLIA_BROWSER_CU_PER_DAY = "1000";
+  const second = await secondServer(t, db);
+  await Promise.all(Array.from({ length: 12 }, (_, i) => (i % 2 ? second({ ip: `203.0.113.${i}`, body: batch(10) }) : send(batch(10), { ip: `203.0.113.${i}` }))));
+  assert.equal(chain.calls.length, 50);
+  assert.deepEqual(await spent(), [{ scope: "browser", spent_cu: 1000, refused: true }]);
+  process.env.SEPOLIA_BROWSER_CU_PER_DAY = "many";
+  assert.equal((await send(one(), { ip: "203.0.113.99" })).status, 503, "a budget that can't be read isn't a permission");
+  assert.equal(chain.calls.length, 50);
+});
+
 test("no address is stored, and one person can't use a whole IPv6 network", async (t) => {
   await setup(t);
   assert.equal(visitorOf("203.0.113.7"), "203.0.113.7");
@@ -354,7 +413,7 @@ test("no address is stored, and one person can't use a whole IPv6 network", asyn
   await send(one());
   await send(one(), { ip: "2001:db8:1:2::1" });
   await send(one(), { ip: "2001:db8:1:2::2" });
-  const { rows } = await db.query<{ client: string; day_calls: number }>("select * from rpc_usage order by day_calls");
+  const { rows } = await db.query<{ client: string; day_calls: number }>("select *, (select jsonb_agg(b) from rpc_budget b) as budget from rpc_usage order by day_calls");
   assert.deepEqual(rows.map(({ day_calls }) => day_calls), [1, 2]);
   assert.doesNotMatch(JSON.stringify(rows), /198\.51|2001/);
 });
@@ -427,16 +486,40 @@ test("wagmi reads through the site, and still gets the name of a contract's erro
   assert.equal(chain.calls.at(-1)?.method, "eth_call");
 });
 
+test("when the budget is used up, a page says so in both languages and doesn't insist", async (t) => {
+  const { chain } = await setup(t);
+  clock(t, Date.UTC(2027, 3, 1, 12));
+  process.env.SEPOLIA_BROWSER_CU_PER_DAY = "0";
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", (async (_: unknown, init?: RequestInit) => {
+    requests += 1;
+    return send(String(init?.body));
+  }) as typeof fetch);
+  const client = getPublicClient(config);
+  const [{ error }] = await client.multicall({ contracts: [{ address: TOKEN, abi: mockBrlAbi, functionName: "decimals" }] });
+  assert.equal(describeOnChainError(error, en.chainErrors.evm), en.chainErrors.evm.readsUsedUp);
+  assert.equal(describeOnChainError(error, pt.chainErrors.evm), pt.chainErrors.evm.readsUsedUp);
+  const failed = await client.getBlockNumber({ cacheTime: 0 }).catch((reason: unknown) => reason);
+  assert.equal(describeOnChainError(failed, en.chainErrors.evm), en.chainErrors.evm.readsUsedUp);
+  assert.equal(requests, 2);
+  assert.deepEqual(chain.calls, []);
+});
+
 test("only service_role reaches the counters, even where 0022 was not applied", async (t) => {
   for (const automaticGrants of [true, false]) {
     const fresh = await migratedDatabase(t, { automaticGrants, skip: [22] });
-    const take = () => fresh.query("select take_rpc_quota($1, 1, 1, 9, 9, 1) as answer", ["a".repeat(64)]);
+    const take = () => fresh.query("select take_rpc_quota('browser', 1, 1, $1, 0, 1, 9, 9, 9) as answer", ["a".repeat(64)]);
     for (const role of ["anon", "authenticated"] as const) {
       await assert.rejects(as(fresh, role, take), /permission denied for function/);
-      await assert.rejects(as(fresh, role, () => fresh.query("select * from rpc_usage")), /permission denied for table/);
+      for (const table of ["rpc_usage", "rpc_budget"]) await assert.rejects(as(fresh, role, () => fresh.query(`select * from ${table}`)), /permission denied for table/);
     }
     assert.deepEqual((await as(fresh, "service_role", take)).rows, [{ answer: "ok" }]);
-    assert.deepEqual((await as(fresh, "service_role", take)).rows, [{ answer: "day" }]);
-    assert.deepEqual((await fresh.query("select relrowsecurity as rls from pg_class where relname = 'rpc_usage'")).rows, [{ rls: true }]);
+    assert.deepEqual((await as(fresh, "service_role", take)).rows, [{ answer: "budget_first" }]);
+    assert.deepEqual((await as(fresh, "service_role", take)).rows, [{ answer: "budget" }]);
+    assert.deepEqual((await fresh.query("select relrowsecurity as rls from pg_class where relname in ('rpc_usage', 'rpc_budget')")).rows, [{ rls: true }, { rls: true }]);
+    // Calls without a price, or a price without a call, would go past one of the two limits.
+    for (const wrong of ["'browser', 0, 1, $1, 0, 1, 9, 9, 9", "'browser', 1, 1, $1, 0, 0, 9, 9, 9", "'browser', -1, 1, $1, 0, 1, 9, 9, 9", "'browser', 0, 1, $1", "'browser', null, 1, $1, 0, 1, 9, 9, 9", "'other', 1, 1, $1, 0, 1, 9, 9, 9"]) {
+      await assert.rejects(fresh.query(`select take_rpc_quota(${wrong})`, ["b".repeat(64)]), /invalid arguments|rpc_budget_scope_check/, wrong);
+    }
   }
 });

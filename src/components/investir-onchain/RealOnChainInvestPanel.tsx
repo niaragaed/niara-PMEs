@@ -64,7 +64,8 @@ function FaucetCard({
   onMinted,
 }: {
   addresses: OnChainOfferingAddresses | null;
-  mockBrlBalance: bigint;
+  /** `null` while it isn't known. */
+  mockBrlBalance: bigint | null;
   mockBrlDecimals: number;
   mockBrlSymbol: string;
   disabled: boolean;
@@ -91,7 +92,7 @@ function FaucetCard({
       <dl className="mt-4 flex items-center justify-between gap-4 text-sm">
         <dt className="text-on-military-muted">{t.balanceLabel}</dt>
         <dd className="font-mono text-on-military">
-          {formatToken(mockBrlBalance, mockBrlDecimals, mockBrlSymbol)}
+          {mockBrlBalance === null ? "—" : formatToken(mockBrlBalance, mockBrlDecimals, mockBrlSymbol)}
         </dd>
       </dl>
 
@@ -129,6 +130,12 @@ function FaucetCard({
       )}
     </Card>
   );
+}
+
+/** In place of numbers that aren't known: a 0 there would look like an answer from the chain. */
+function NotRead({ reason }: { reason: string | null }) {
+  const t = useDictionary().investOnChain;
+  return <p className={`text-sm ${reason ? "text-value-negative" : "text-on-military-muted"}`}>{reason ?? t.loading}</p>;
 }
 
 export function RealOnChainInvestPanel({
@@ -261,56 +268,60 @@ export function RealOnChainInvestPanel({
       </div>
 
       <Card title={t.terms.title}>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.stateLabel}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {terms.state ? stateLabel[terms.state] : "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.totalRaised}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {formatToken(terms.totalRaised, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.minTarget}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {formatToken(terms.minTarget, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.maxTarget}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {formatToken(terms.maxTarget, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.pricePerShare}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {formatToken(terms.pricePerShare, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-on-military-muted">{t.terms.capPerInvestor}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {formatToken(terms.capPerInvestor, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-on-military-muted">{t.terms.deadline}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">{formatDeadline(terms.deadline)}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-xs text-on-military-muted">{t.terms.feeLabel}</dt>
-            <dd className="mt-0.5 text-sm text-on-military">
-              {terms.feeBps === BigInt(0)
-                ? t.terms.feeWithoutFee
-                : t.terms.feeWithFee((Number(terms.feeBps) / 100).toFixed(2))}
-            </dd>
-          </div>
-        </dl>
+        {terms.ready ? (
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.stateLabel}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {terms.state ? stateLabel[terms.state] : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.totalRaised}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {formatToken(terms.totalRaised, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.minTarget}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {formatToken(terms.minTarget, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.maxTarget}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {formatToken(terms.maxTarget, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.pricePerShare}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {formatToken(terms.pricePerShare, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-military-muted">{t.terms.capPerInvestor}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {formatToken(terms.capPerInvestor, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-on-military-muted">{t.terms.deadline}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">{formatDeadline(terms.deadline)}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-on-military-muted">{t.terms.feeLabel}</dt>
+              <dd className="mt-0.5 text-sm text-on-military">
+                {terms.feeBps === BigInt(0)
+                  ? t.terms.feeWithoutFee
+                  : t.terms.feeWithFee((Number(terms.feeBps) / 100).toFixed(2))}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <NotRead reason={terms.errorMessage} />
+        )}
         <p className="mt-4 text-xs text-on-military-muted">{t.terms.note}</p>
       </Card>
 
@@ -323,7 +334,7 @@ export function RealOnChainInvestPanel({
       {canOperate && (
         <FaucetCard
           addresses={addresses}
-          mockBrlBalance={position.mockBrlBalance}
+          mockBrlBalance={readsReady ? position.mockBrlBalance : null}
           mockBrlDecimals={terms.mockBrlDecimals}
           mockBrlSymbol={terms.mockBrlSymbol}
           disabled={!canOperate}
@@ -414,28 +425,32 @@ export function RealOnChainInvestPanel({
 
       {canOperate && (
         <Card title={t.position.title}>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-on-military-muted">{t.position.invested}</dt>
-              <dd className="mt-0.5 text-sm text-on-military">
-                {formatToken(position.invested, terms.mockBrlDecimals, terms.mockBrlSymbol)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-on-military-muted">{t.position.participationBalance}</dt>
-              <dd className="mt-0.5 text-sm text-on-military">
-                {formatToken(
-                  position.participationTokenBalance,
-                  terms.participationTokenDecimals,
-                  terms.participationTokenSymbol,
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-on-military-muted">{t.position.alreadyRedeemed}</dt>
-              <dd className="mt-0.5 text-sm text-on-military">{position.alreadyRedeemedShares ? dict.common.yes : dict.common.no}</dd>
-            </div>
-          </dl>
+          {readsReady ? (
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-on-military-muted">{t.position.invested}</dt>
+                <dd className="mt-0.5 text-sm text-on-military">
+                  {formatToken(position.invested, terms.mockBrlDecimals, terms.mockBrlSymbol)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-military-muted">{t.position.participationBalance}</dt>
+                <dd className="mt-0.5 text-sm text-on-military">
+                  {formatToken(
+                    position.participationTokenBalance,
+                    terms.participationTokenDecimals,
+                    terms.participationTokenSymbol,
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-military-muted">{t.position.alreadyRedeemed}</dt>
+                <dd className="mt-0.5 text-sm text-on-military">{position.alreadyRedeemedShares ? dict.common.yes : dict.common.no}</dd>
+              </div>
+            </dl>
+          ) : (
+            <NotRead reason={position.errorMessage ?? terms.errorMessage} />
+          )}
         </Card>
       )}
 

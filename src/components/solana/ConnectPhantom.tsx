@@ -29,6 +29,7 @@ export function ConnectPhantom({ showSolBalance = true }: { showSolBalance?: boo
     let cancelled = false;
     const address = wallet.address;
     async function read() {
+      if (document.hidden) return;
       try {
         const { PublicKey } = await import("@solana/web3.js");
         const lamports = await solanaConnection().getBalance(new PublicKey(address), "confirmed");
@@ -39,9 +40,11 @@ export function ConnectPhantom({ showSolBalance = true }: { showSolBalance?: boo
     }
     void read();
     const timer = setInterval(read, 20_000);
+    document.addEventListener("visibilitychange", read);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", read);
     };
   }, [wallet.address, showSolBalance]);
 

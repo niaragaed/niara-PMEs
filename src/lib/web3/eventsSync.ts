@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findDeployBlock, readNextWindow, WindowSize } from "./eventsCore";
 import { createCursor, CursorMovedError, loadCursors, loadSepoliaOfferings, saveWindow } from "./eventsStore";
+import { type Spend, spendInPacks } from "./rpcBudget";
 import { type Clock, createRpcReader, OutOfTimeError, type RpcReader } from "./rpcReader";
 import { safeErrorText } from "./serverRpc";
 
@@ -37,6 +38,8 @@ export type SyncOptions = {
   /** What to do when another run saves the same blocks first: end this one, or carry on from there. */
   whenAnotherRunIsFaster: "stop" | "continue";
   paceMs?: number;
+  /** Pays for each request; by default, the daily budget that only the sync uses. */
+  spend?: Spend;
   clock?: Clock;
   onWindow?: (progress: { to: number; finalized: number; newEvents: number }) => void;
 };
@@ -47,11 +50,11 @@ const finalizedBlock = async (rpc: RpcReader) => (await rpc.call((client) => cli
 
 /** Never throws: whatever happens ends up in the report. */
 export async function syncOnChainEvents(options: SyncOptions): Promise<SyncReport> {
-  const { admin, budgetMs, whenAnotherRunIsFaster, paceMs = 250, clock, onWindow } = options;
+  const { admin, budgetMs, whenAnotherRunIsFaster, paceMs = 250, spend = spendInPacks(admin, "sync"), clock, onWindow } = options;
   const report: SyncReport = { ok: false, from: null, to: null, finalized: null, blocksBehind: null, windows: 0, newEvents: 0, offerings: 0, problems: [] };
 
   try {
-    const rpc = createRpcReader({ budgetMs, paceMs, clock });
+    const rpc = createRpcReader({ spend, budgetMs, paceMs, clock });
     const offerings = await loadSepoliaOfferings(admin);
     report.offerings = offerings.length;
     if (offerings.length === 0) throw new Error("No Sepolia offering found: NEXT_PUBLIC_OFERTAS_ONCHAIN is empty and the database has none");

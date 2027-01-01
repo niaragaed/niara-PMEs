@@ -1,6 +1,7 @@
 // Calls the Sepolia RPC one request at a time, inside a time budget: waits and retries on a rate limit
 // or a passing failure, and never starts a request that couldn't finish before the deadline.
 import { BaseError, ResponseBodyTooLargeError } from "viem";
+import type { Spend } from "./rpcBudget";
 import { REQUEST_TIMEOUT_MS, singleAttemptClient } from "./serverRpc";
 
 export type RpcClient = ReturnType<typeof singleAttemptClient>;
@@ -59,6 +60,8 @@ export function isRangeError(error: unknown): boolean {
 }
 
 function isPassing(error: unknown): boolean {
+  // Nothing more today: see rpcBudget.ts.
+  if (chain(error).some((e) => e.name === "QuotaReachedError")) return false;
   if (has(error, "status", 500, 502, 503, 504, 408) || has(error, "code", -32603, -32005)) return true;
   // No answer at all: a timeout or a dropped connection.
   return chain(error).some((e) => e.name === "TimeoutError" || (e.name === "HttpRequestError" && e.status === undefined));
@@ -82,10 +85,10 @@ export type RpcReader = {
 /**
  * `paceMs` is the minimum time between the start of two requests. The Alchemy Free plan allows 300
  * compute units per second, five eth_getLogs, shared with everything else that uses the key.
- * `maxRequests` counts every request sent, retries included.
+ * `maxRequests` counts every request sent, retries included, and `spend` pays for each one.
  */
-export function createRpcReader({ budgetMs, paceMs, maxRequests = Infinity, clock = realClock }: { budgetMs: number; paceMs: number; maxRequests?: number; clock?: Clock }): RpcReader {
-  const client = singleAttemptClient();
+export function createRpcReader({ spend, budgetMs, paceMs, maxRequests = Infinity, clock = realClock }: { spend: Spend; budgetMs: number; paceMs: number; maxRequests?: number; clock?: Clock }): RpcReader {
+  const client = singleAttemptClient(spend);
   const deadline = clock.now() + budgetMs;
   let nextStart = 0;
   let requests = 0;

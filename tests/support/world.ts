@@ -14,7 +14,7 @@ type ChainState = Parameters<typeof mockChain>[1];
 /** An empty database (real Postgres, real migrations) and a local Sepolia, with the server pointing at both. */
 export async function world(t: TestContext, db: Database, chainState: ChainState, { configured, hook }: { configured: string[]; hook?: Hook }) {
   reset();
-  await db.exec("truncate onchain_events, onchain_cursors, offerings, issuers cascade");
+  await db.exec("truncate onchain_events, onchain_cursors, rpc_budget, offerings, issuers cascade");
   const printed: string[] = [];
   for (const method of ["log", "info", "warn", "error"] as const) {
     t.mock.method(console, method, (...args: unknown[]) => printed.push(args.map((arg) => (arg instanceof Error ? `${arg.stack}` : typeof arg === "string" ? arg : JSON.stringify(arg))).join(" ")));

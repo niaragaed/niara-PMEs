@@ -7,7 +7,7 @@ import { ofertaCaptacaoAbi } from "./abis/ofertaCaptacao";
 import { readableAddresses } from "./addresses";
 import { loadPublishedContracts } from "./eventsStore";
 import { getOrchestratorContract } from "./orchestrator";
-import { sharedRead } from "./sharedReads";
+import { type Pay, sharedRead } from "./sharedReads";
 
 // The contracts that the browser may read through /api/rpc/sepolia: the configured ones, the offerings
 // published through the site with their tokens, and the payment token of each offering. Anything else
@@ -44,7 +44,7 @@ export function contractsReadBy({ to, data }: { to: string; data: `0x${string}` 
 }
 
 /** The payment token of each offering, which never changes: OfertaCaptacao.moeda(). */
-async function paymentTokens(offerings: string[], pay: () => Promise<void>): Promise<string[]> {
+async function paymentTokens(offerings: string[], pay: Pay): Promise<string[]> {
   if (offerings.length === 0) return [];
   const callData = encodeFunctionData({ abi: ofertaCaptacaoAbi, functionName: "moeda" });
   const data = encodeFunctionData({
@@ -65,7 +65,7 @@ async function paymentTokens(offerings: string[], pay: () => Promise<void>): Pro
 }
 
 /** Whether the site knows all of them. `pay` runs before the rare call this needs, one a day per new offering. */
-export async function areKnown(contracts: string[], pay: () => Promise<void>): Promise<boolean> {
+export async function areKnown(contracts: string[], pay: Pay): Promise<boolean> {
   const { mockBrl, offerings } = readableAddresses();
   const configured = [mockBrl, getOrchestratorContract()?.address, ...offerings.flatMap(({ offering, token }) => [offering, token])].flatMap((address) => address?.toLowerCase() ?? []);
   const allIn = (known: string[]) => contracts.every((contract) => known.includes(contract));
