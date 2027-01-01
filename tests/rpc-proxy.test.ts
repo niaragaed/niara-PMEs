@@ -6,9 +6,10 @@ import { POST } from "@/app/api/rpc/sepolia/route";
 import { mockBrlAbi } from "@/lib/web3/abis/mockBrl";
 import { config } from "@/lib/web3/config";
 import { RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
-import { CALLS_PER_DAY, CALLS_PER_MINUTE, visitorOf } from "@/lib/web3/rpcQuota";
+import { CALLS_PER_DAY, CALLS_PER_MINUTE, READS_PER_MINUTE, visitorOf } from "@/lib/web3/rpcQuota";
 import { address, hash, mockChain } from "./support/chain";
 import { as, databaseClient, migratedDatabase, type Database } from "./support/database";
+import { secondServer } from "./support/second-server";
 import { reset, state } from "./support/state";
 
 // The browser's Sepolia reads go through /api/rpc/sepolia. The RPC is a server on 127.0.0.1 and the
@@ -18,11 +19,15 @@ const SITE = "https://site.test";
 const TOKEN = address(0xc0);
 const KEY = "SECRET-RPC-KEY-0123456789";
 let db: Database;
+/** Each test is another visitor: the site remembers a refusal until the end of the minute. */
+let visitor = "203.0.113.0";
+let tests = 0;
 before(async (t) => {
   db = await migratedDatabase(t as TestContext);
 });
 beforeEach(async () => {
   reset();
+  visitor = `198.51.100.${++tests}`;
   await db.exec("truncate rpc_usage");
   state.admin = databaseClient(db);
 });
@@ -36,7 +41,7 @@ async function setup(t: TestContext) {
 }
 
 type Options = { ip?: string; headers?: Record<string, string | null> };
-function send(body: unknown, { ip = "203.0.113.7", headers = {} }: Options = {}) {
+function send(body: unknown, { ip = visitor, headers = {} }: Options = {}) {
   const all = { host: "site.test", origin: SITE, "content-type": "application/json", "x-forwarded-for": ip, ...headers };
   return POST(new Request(`${SITE}${RPC_PROXY_PATH}`, {
     method: "POST",
@@ -45,7 +50,17 @@ function send(body: unknown, { ip = "203.0.113.7", headers = {} }: Options = {})
   }));
 }
 const call = (method: string, params?: unknown, id: unknown = 1) => ({ jsonrpc: "2.0", id, method, params });
-const batch = (size: number) => Array.from({ length: size }, (_, id) => call("eth_blockNumber", [], id));
+/** Reads that no other one can answer: transactions that don't exist, each asked for once. */
+let asked = 0;
+const batch = (size: number) => Array.from({ length: size }, (_, id) => call("eth_getTransactionReceipt", [hash(1_000_000 + asked++)], id));
+const one = () => batch(1)[0];
+const balance = (data = encodeFunctionData({ abi: mockBrlAbi, functionName: "balanceOf", args: [TOKEN] })) => call("eth_call", [{ to: TOKEN, data }, "latest"]);
+/** Time only passes when the test says so, for the site and for the database. */
+const clock = (t: TestContext, now = Date.UTC(2027, 0, 1, 12)) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  return (seconds: number) => t.mock.timers.tick(seconds * 1000);
+};
+const usage = async () => (await db.query<{ day_calls: number; minute_calls: number; minute_reads: number }>("select day_calls, minute_calls, minute_reads from rpc_usage order by day_calls, minute_reads")).rows;
 
 test("a read gets its answer, alone or in a batch", async (t) => {
   await setup(t);
@@ -101,33 +116,153 @@ test("only a page of this site may ask", async (t) => {
   assert.equal((await send(call("eth_blockNumber"), { headers: { "content-type": "application/json; charset=utf-8" } })).status, 200);
 });
 
-test("the limit counts every call, for every server instance, and starts again each minute and each day", async (t) => {
+test("the limit counts every call, and starts again each minute and each day", async (t) => {
   const { chain } = await setup(t);
-  // The counters are only in the database, so a second instance is just another request.
+  const pass = clock(t);
   for (let sent = 0; sent < CALLS_PER_MINUTE; sent += 20) assert.equal((await send(batch(20))).status, 200);
-  const refused = await send(call("eth_blockNumber"));
-  assert.equal(refused.status, 429);
-  const wait = Number(refused.headers.get("retry-after"));
-  assert.ok(wait >= 1 && wait <= 60, `retry-after: ${wait}`);
+  pass(18);
+  const refused = await send(one());
+  assert.deepEqual([refused.status, refused.headers.get("retry-after")], [429, "42"]);
   assert.equal(chain.calls.length, CALLS_PER_MINUTE, "a refused call reached the RPC");
-  assert.equal((await send(call("eth_blockNumber"), { ip: "203.0.113.8" })).status, 200, "another visitor was refused");
+  assert.equal((await send(one(), { ip: "203.0.113.8" })).status, 200, "another visitor was refused");
+  pass(42);
+  assert.equal((await send(one())).status, 200, "the next minute");
 
-  await db.exec("update rpc_usage set minute = minute - interval '1 minute'");
-  assert.equal((await send(call("eth_blockNumber"))).status, 200, "the next minute");
-
-  await db.exec(`update rpc_usage set day_calls = ${CALLS_PER_DAY}, minute = minute - interval '1 minute'`);
-  const spent = await send(call("eth_blockNumber"));
+  await db.exec(`update rpc_usage set day_calls = ${CALLS_PER_DAY}`);
+  const spent = await send(one());
   assert.deepEqual([spent.status, spent.headers.get("retry-after")], [429, null]);
-  await db.exec("update rpc_usage set day = day - 1");
-  assert.equal((await send(call("eth_blockNumber"))).status, 200, "the next day");
-  assert.equal((await db.query("select 1 from rpc_usage where day < (now() at time zone 'utc')::date")).rows.length, 0, "yesterday's rows stay");
+  pass(60);
+  assert.equal((await send(one())).status, 429, "the next minute of a used up day");
+  pass(12 * 3600);
+  assert.equal((await send(one())).status, 200, "the next day");
+  assert.deepEqual(await usage(), [{ day_calls: 1, minute_calls: 1, minute_reads: 1 }], "yesterday's rows stay");
+});
+
+// Both start 60 calls below the limit: 300 connections at once are more than the local RPC accepts.
+const nearTheLimit = async () => {
+  await send(one());
+  await db.exec(`update rpc_usage set minute_calls = ${CALLS_PER_MINUTE - 60}`);
+};
+
+test("two servers share the count", async (t) => {
+  const { chain } = await setup(t);
+  const second = await secondServer(t, db);
+  const ip = visitor;
+  await nearTheLimit();
+  const statuses = await Promise.all(Array.from({ length: 12 }, async (_, i) => (i % 2 ? (await second({ ip, body: batch(10) })).status : (await send(batch(10), { ip })).status)));
+  assert.ok(statuses.includes(200) && statuses.includes(429), statuses.join());
+  assert.deepEqual([chain.calls.length, (await usage())[0].minute_calls], [1 + 60, CALLS_PER_MINUTE]);
+  assert.deepEqual([(await second({ ip, body: one() })).status, (await send(one(), { ip })).status], [429, 429]);
+  assert.equal((await second({ ip: "203.0.113.8", body: one() })).status, 200);
 });
 
 test("requests at the same moment can't pass the limit together", async (t) => {
   const { chain } = await setup(t);
-  const statuses = (await Promise.all(Array.from({ length: 20 }, () => send(batch(20))))).map(({ status }) => status);
-  assert.equal(statuses.filter((status) => status === 200).length, CALLS_PER_MINUTE / 20);
-  assert.equal(chain.calls.length, CALLS_PER_MINUTE);
+  await nearTheLimit();
+  await Promise.all(Array.from({ length: 12 }, () => send(batch(10))));
+  assert.equal(chain.calls.length, 1 + 60);
+});
+
+test("identical reads at once make one call, and everybody has its answer for 12 seconds", async (t) => {
+  const { chain } = await setup(t);
+  const pass = clock(t);
+  const visitors = Array.from({ length: 30 }, (_, i) => `203.0.113.${i + 1}`);
+  const answers = await Promise.all(visitors.map(async (ip) => (await send(balance(), { ip })).json()));
+  assert.equal(chain.calls.length, 1);
+  assert.ok(answers.every(({ result }) => result === hash(7)));
+  // Only the one whose read went to the RPC used some of its quota. Everybody asked once.
+  const rows = await usage();
+  assert.deepEqual(rows.map(({ day_calls }) => day_calls), [...Array(29).fill(0), 1]);
+  assert.ok(rows.every(({ minute_reads }) => minute_reads === 1));
+
+  // The same read written in another way is still the same one.
+  pass(11);
+  await send(balance(encodeFunctionData({ abi: mockBrlAbi, functionName: "balanceOf", args: [TOKEN] }).toUpperCase().replace("0X", "0x") as `0x${string}`));
+  assert.equal(chain.calls.length, 1);
+  pass(1);
+  chain.contracts[TOKEN].balanceOf = BigInt(8);
+  assert.equal((await (await send(balance())).json()).result, hash(8));
+  assert.equal(chain.calls.length, 2);
+  // A different read never gets that answer.
+  await send(call("eth_call", [{ to: TOKEN, data: "0x313ce567" }, "latest"]));
+  assert.equal(chain.calls.length, 3);
+});
+
+test("an error is never kept, and neither is a transaction that isn't mined", async (t) => {
+  const { chain } = await setup(t);
+  clock(t);
+  chain.refuse = () => ({ code: -32000, message: "no" });
+  assert.equal((await (await send(balance())).json()).error.message, "no");
+  chain.refuse = () => undefined;
+  assert.equal((await (await send(balance())).json()).result, hash(7));
+  for (const mined of [null, null, "0x3e8"]) {
+    if (mined) chain.mined[hash(5)] = 1000;
+    const { result } = await (await send(call("eth_getTransactionReceipt", [hash(5)]))).json();
+    assert.equal(result?.blockNumber ?? null, mined);
+  }
+  assert.equal(chain.calls.length, 5);
+});
+
+test("a visitor without quota still gets what is shared, and never stops another one", async (t) => {
+  const { chain } = await setup(t);
+  clock(t);
+  const poor = { ip: "203.0.113.1" };
+  await send(one(), poor);
+  await db.exec(`update rpc_usage set minute_calls = ${CALLS_PER_MINUTE}`);
+  // The refused one asks first, and the other waits for the same answer.
+  const [refused, answered] = await Promise.all([send(balance(), poor), send(balance())]);
+  assert.deepEqual([refused.status, answered.status], [429, 200]);
+  assert.equal((await send(balance(), poor)).status, 200);
+  assert.equal(chain.calls.length, 2);
+});
+
+test("shared reads have a limit of their own, far above the other", async (t) => {
+  const { chain } = await setup(t);
+  const pass = clock(t);
+  const same = Array.from({ length: 20 }, (_, id) => ({ ...balance(), id }));
+  for (let sent = 0; sent < READS_PER_MINUTE; sent += 20) assert.equal((await send(same)).status, 200);
+  const queries = t.mock.method(state.admin as { rpc: () => unknown }, "rpc");
+  assert.deepEqual([(await send(balance())).status, (await send(balance())).status], [429, 429]);
+  assert.equal(queries.mock.callCount(), 1, "a flood also floods the database");
+  assert.deepEqual((await usage())[0], { day_calls: 1, minute_calls: 1, minute_reads: READS_PER_MINUTE });
+  pass(60);
+  assert.equal((await send(balance())).status, 200);
+  assert.equal(chain.calls.length, 2);
+});
+
+test("after a visitor's own transaction, that visitor sees the new state at once", async (t) => {
+  const { chain } = await setup(t);
+  const pass = clock(t);
+  const read = async (cookie: string | null = null) => (await (await send(balance(), { headers: { cookie } })).json()).result;
+  const receipt = (cookie: string | null = null) => send(call("eth_getTransactionReceipt", [hash(5)]), { headers: { cookie } });
+  assert.equal(await read(), hash(7));
+  assert.equal((await receipt()).headers.get("set-cookie"), null);
+
+  pass(1);
+  chain.head = chain.mined[hash(5)] = 1001;
+  chain.contracts[TOKEN].balanceOf = BigInt(9);
+  const set = (await receipt()).headers.get("set-cookie");
+  assert.equal(set, "niara_own_block=1001; Path=/api/rpc/sepolia; Max-Age=15; HttpOnly; SameSite=Strict");
+  const cookie = `other=1; ${set!.split(";")[0]}`;
+  assert.equal(await read(cookie), hash(9));
+  assert.equal((chain.calls.at(-1)?.params as unknown[])[1], "0x3e9", "asked for the state at that block, whichever node answers");
+  assert.equal(await read(), hash(7), "everybody else waits for the next shared read");
+  // When the cookie is gone, what is shared is newer than the transaction.
+  pass(15);
+  assert.equal(await read(), hash(9));
+
+  // An older receipt doesn't take the visitor back.
+  chain.mined[hash(6)] = 900;
+  const older = await send(call("eth_getTransactionReceipt", [hash(6)]), { headers: { cookie } });
+  assert.match(older.headers.get("set-cookie")!, /^niara_own_block=1001;/);
+  // A node that hasn't got the block yet: an answer that viem tries again, and that nobody keeps.
+  chain.refuse = ({ method }) => (method === "eth_call" ? { code: -32000, message: "header not found" } : undefined);
+  pass(12);
+  assert.equal((await send(balance(), { headers: { cookie } })).status, 502);
+  chain.refuse = () => undefined;
+  assert.equal(await read(cookie), hash(9));
+  for (const odd of ["niara_own_block=latest", "niara_own_block=-1", "niara_own_block=1e9", "x_niara_own_block=5", `niara_own_block=${"9".repeat(13)}`]) assert.equal(await read(odd), hash(9), odd);
+  assert.ok(chain.calls.every(({ params }) => params[1] === undefined || params[1] === "latest" || params[1] === "0x3e9"));
 });
 
 test("no address is stored, and one person can't use a whole IPv6 network", async (t) => {
@@ -139,12 +274,12 @@ test("no address is stored, and one person can't use a whole IPv6 network", asyn
   assert.equal(visitorOf("::1"), "0:0:0:0::/64");
   for (const ip of ["", "unknown", "203.0.113", "203.0.113.7:80"]) assert.equal(visitorOf(ip), null, ip);
 
-  await send(call("eth_blockNumber"));
-  await send(call("eth_blockNumber"), { ip: "2001:db8:1:2::1" });
-  await send(call("eth_blockNumber"), { ip: "2001:db8:1:2::2" });
+  await send(one());
+  await send(one(), { ip: "2001:db8:1:2::1" });
+  await send(one(), { ip: "2001:db8:1:2::2" });
   const { rows } = await db.query<{ client: string; day_calls: number }>("select * from rpc_usage order by day_calls");
   assert.deepEqual(rows.map(({ day_calls }) => day_calls), [1, 2]);
-  assert.doesNotMatch(JSON.stringify(rows), /203\.0\.113|2001/);
+  assert.doesNotMatch(JSON.stringify(rows), /198\.51|2001/);
 });
 
 test("without the limiter, nothing is read", async (t) => {
@@ -218,7 +353,7 @@ test("wagmi reads through the site, and still gets the name of a contract's erro
 test("only service_role reaches the counters, even where 0022 was not applied", async (t) => {
   for (const automaticGrants of [true, false]) {
     const fresh = await migratedDatabase(t, { automaticGrants, skip: [22] });
-    const take = () => fresh.query("select take_rpc_quota($1, 1, 1, 1) as answer", ["a".repeat(64)]);
+    const take = () => fresh.query("select take_rpc_quota($1, 1, 1, 9, 9, 1) as answer", ["a".repeat(64)]);
     for (const role of ["anon", "authenticated"] as const) {
       await assert.rejects(as(fresh, role, take), /permission denied for function/);
       await assert.rejects(as(fresh, role, () => fresh.query("select * from rpc_usage")), /permission denied for table/);

@@ -46,7 +46,7 @@ test("0022: granting the one function gives the server its call back and opens n
     ["settle_offering", "uuid", "settle_offering(gen_random_uuid())"],
     ["mark_offering_settled", "uuid", "mark_offering_settled(gen_random_uuid())"],
     ["confirm_investment", "uuid, text, text", "confirm_investment(gen_random_uuid(), 'k', 'r')"],
-    ["take_rpc_quota", "text, integer, integer, integer", "take_rpc_quota('client', 1, 10, 10)"],
+    ["take_rpc_quota", "text, integer, integer, integer, integer, integer", "take_rpc_quota('client', 1, 1, 10, 10, 10)"],
   ]) {
     const denied = { message: `permission denied for function ${name}` };
     const server = () => as(db, "service_role", () => db.query(`select ${call}`)).then(() => "ran", (error: Error) => error.message);

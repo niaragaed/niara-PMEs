@@ -380,7 +380,7 @@ select to_regclass('public.onchain_cursors') as cursors, to_regclass('public.onc
        to_regprocedure('public.save_onchain_window(bigint, bigint, text[], jsonb)') as save_function;
 
 -- 0024: must return two nulls before, and two names after
-select to_regclass('public.rpc_usage') as usage, to_regprocedure('public.take_rpc_quota(text, integer, integer, integer)') as quota_function;
+select to_regclass('public.rpc_usage') as usage, to_regprocedure('public.take_rpc_quota(text, integer, integer, integer, integer, integer)') as quota_function;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -433,5 +433,5 @@ no failure of the site can be fixed that way. `tests/db-rollback.test.ts` runs t
   old public RPC key back in the browser code, and once that key is revoked they show nothing from
   Sepolia there, so fix the current one instead. To remove it anyway, only while no deployment with
   `/api/rpc/sepolia` is in use, because that route refuses every read without the function:
-  `drop function public.take_rpc_quota(text, integer, integer, integer);`
+  `drop function public.take_rpc_quota(text, integer, integer, integer, integer, integer);`
   `drop table public.rpc_usage;`

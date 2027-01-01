@@ -1,8 +1,9 @@
 import "server-only";
 import { z } from "zod";
-import { MAX_RPC_BATCH } from "@/lib/web3/rpcProxyPath";
-import { takeRpcQuota } from "@/lib/web3/rpcQuota";
-import { redactRpc, safeErrorText, serverRpcUrl } from "@/lib/web3/serverRpc";
+import { MAX_RPC_BATCH, RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
+import { QuotaReachedError, takeRpcQuota } from "@/lib/web3/rpcQuota";
+import { safeErrorText } from "@/lib/web3/serverRpc";
+import { type RpcAnswer, SHARED_SECONDS, sharedRead } from "@/lib/web3/sharedReads";
 
 // The browser's Sepolia reads (src/lib/web3/config.ts points wagmi here). The RPC key stays on the
 // server. Only what the site's pages call gets through; everything the visitor signs goes from the
@@ -11,8 +12,12 @@ export const maxDuration = 30;
 
 /** The largest request the site makes has about 10 KB (a multicall with every read of an offering). */
 const MAX_BODY_BYTES = 64 * 1024;
-/** Below the 10 s after which viem gives up in the browser, so it gets an answer it can retry. */
-const UPSTREAM_TIMEOUT_MS = 8_000;
+
+// After a visitor's transaction is mined, what the others share may still be from before it. So the
+// answer that carries the receipt also sets this cookie with its block, and until everything shared is
+// newer, this visitor's reads ask for the state at that block. It holds a public number and nothing else.
+const OWN_BLOCK_COOKIE = "niara_own_block";
+const OWN_BLOCK_SECONDS = SHARED_SECONDS + 3;
 
 const address = z.string().regex(/^0x[0-9a-f]{40}$/i);
 const hash = z.string().regex(/^0x[0-9a-f]{64}$/i);
@@ -43,13 +48,7 @@ const callSchema = z.strictObject({
   method: z.string(),
   params: z.unknown().optional(),
 });
-type Call = z.infer<typeof callSchema>;
-
-const answerSchema = z.object({
-  id: z.union([z.number(), z.string()]),
-  result: z.unknown().optional(),
-  error: z.object({ code: z.number(), message: z.string(), data: z.unknown().optional() }).optional(),
-});
+type Call = { id: number | string; method: string; params: unknown[] };
 
 const refuse = (status: number, error: string, headers: Record<string, string> = {}) =>
   Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
@@ -76,7 +75,7 @@ async function readBody(request: Request): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** The calls, or null if any of them isn't one the site makes. */
+/** The calls, or null if any of them isn't one the site makes. The same read always gets the same text. */
 function parseCalls(body: string): { calls: Call[]; batched: boolean } | null {
   let json: unknown;
   try {
@@ -87,32 +86,45 @@ function parseCalls(body: string): { calls: Call[]; batched: boolean } | null {
   const batched = Array.isArray(json);
   const parsed = z.array(callSchema).min(1).max(MAX_RPC_BATCH).safeParse(batched ? json : [json]);
   if (!parsed.success) return null;
-  const calls = parsed.data;
-  if (new Set(calls.map(({ id }) => String(id))).size !== calls.length) return null;
-  const allowed = calls.every(({ method, params }) => Object.hasOwn(METHODS, method) && METHODS[method].safeParse(params).success);
-  return allowed ? { calls, batched } : null;
+  if (new Set(parsed.data.map(({ id }) => String(id))).size !== parsed.data.length) return null;
+  const allowed: Call[] = [];
+  for (const { id, method, params } of parsed.data) {
+    const checked = Object.hasOwn(METHODS, method) ? METHODS[method].safeParse(params) : null;
+    if (!checked?.success) return null;
+    // Everything in the parameters is hexadecimal, a block name or a boolean: no meaning is in the case.
+    allowed.push({ id, method, params: JSON.parse(JSON.stringify(checked.data ?? []).toLowerCase()) });
+  }
+  return { calls: allowed, batched };
 }
 
-/** Sends the calls and returns one clean answer per call: nothing else of the reply goes to the browser. */
-async function forward(calls: Call[]) {
-  const response = await fetch(serverRpcUrl(), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(calls.map(({ id, method, params }) => ({ jsonrpc: "2.0", id, method, params: params ?? [] }))),
-    redirect: "error",
-    cache: "no-store",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+/** The block of the visitor's own last transaction, while what is shared can be older than it. */
+function ownBlock(request: Request): number | null {
+  const value = new RegExp(`(?:^|;\\s*)${OWN_BLOCK_COOKIE}=(\\d{1,12})(?:;|$)`).exec(request.headers.get("cookie") ?? "")?.[1];
+  return value ? Number(value) : null;
+}
+
+const isRevert = (error: { code: number; message: string; data?: unknown }) => error.code === 3 || error.data !== undefined || /revert/i.test(error.message);
+
+async function read({ method, params }: Call, pay: () => Promise<void>, own: number | null): Promise<RpcAnswer> {
+  if (method !== "eth_call" || params[1] !== "latest" || own === null) return sharedRead(method, params, pay);
+  const answer = await sharedRead(method, [params[0], `0x${own.toString(16)}`], pay);
+  // A node that hasn't got that block yet. viem tries again after a 502, and never after this error.
+  if ("error" in answer && !isRevert(answer.error)) throw new Error(`no state at the visitor's own block: ${answer.error.message}`);
+  return answer;
+}
+
+function respond(calls: Call[], answers: RpcAnswer[], batched: boolean, own: number | null): Response {
+  const headers = new Headers({ "cache-control": "no-store" });
+  const mined = calls.flatMap(({ method }, i) => {
+    const answer = answers[i];
+    const block = method === "eth_getTransactionReceipt" && "result" in answer ? Number((answer.result as { blockNumber?: string } | null)?.blockNumber) : NaN;
+    return Number.isSafeInteger(block) ? block : [];
   });
-  const parsed = z.array(answerSchema).safeParse(await response.json().catch(() => null));
-  const answers = new Map(parsed.data?.map((answer) => [String(answer.id), answer]));
-  return calls.map(({ id }) => {
-    const answer = answers.get(String(id));
-    if (!answer || (answer.result === undefined && !answer.error)) throw new Error(`the RPC answered HTTP ${response.status} without a result for every call`);
-    if (!answer.error) return { jsonrpc: "2.0", id, result: answer.result };
-    // `data` is what a revert returned: the page needs it to name the contract's error.
-    const { code, message, data } = answer.error;
-    return { jsonrpc: "2.0", id, error: { code, message: redactRpc(message), ...(bytes.safeParse(data).success && { data }) } };
-  });
+  if (mined.length > 0) {
+    headers.set("set-cookie", `${OWN_BLOCK_COOKIE}=${Math.max(own ?? 0, ...mined)}; Path=${RPC_PROXY_PATH}; Max-Age=${OWN_BLOCK_SECONDS}; HttpOnly; SameSite=Strict`);
+  }
+  const body = calls.map(({ id }, i) => ({ jsonrpc: "2.0", id, ...answers[i] }));
+  return Response.json(batched ? body : body[0], { headers });
 }
 
 export async function POST(request: Request) {
@@ -122,25 +134,35 @@ export async function POST(request: Request) {
   if (body === null) return refuse(413, "request too large");
   const parsed = parseCalls(body);
   if (!parsed) return refuse(400, "request not allowed");
+  const { calls, batched } = parsed;
+
+  // On Vercel this header always holds the real address: the platform replaces what the client sent.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null;
+  // Uncounted reads could spend the whole quota, so without the counter there are none.
+  let uncounted = false;
+  const count = (amount: { reads?: number; calls?: number }) =>
+    takeRpcQuota(ip, amount).catch((error: unknown) => {
+      uncounted ||= !(error instanceof QuotaReachedError);
+      throw error;
+    });
 
   try {
-    // On Vercel this header always holds the real address: the platform replaces what the client sent.
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null;
-    const quota = await takeRpcQuota(ip, parsed.calls.length);
-    // viem waits for Retry-After and tries again. Without the header it gives up after a few seconds.
-    if (quota === "minute") return refuse(429, "too many requests", { "retry-after": String(60 - new Date().getUTCSeconds()) });
-    if (quota === "day") return refuse(429, "daily limit reached");
+    await count({ reads: calls.length });
+    const own = ownBlock(request);
+    // One refusal refuses the batch, but what was already paid for is still finished and shared.
+    const settled = await Promise.allSettled(calls.map((call) => read(call, () => count({ calls: 1 }), own)));
+    const answers = settled.map((answer) => {
+      if (answer.status === "rejected") throw answer.reason;
+      return answer.value;
+    });
+    return respond(calls, answers, batched, own);
   } catch (error) {
-    // Uncounted reads could spend the whole quota, so without the counter there are none.
-    console.error(`[rpc/sepolia] refused, quota not checked: ${safeErrorText(error)}`);
-    return refuse(503, "temporarily unavailable");
-  }
-
-  try {
-    const answers = await forward(parsed.calls);
-    return Response.json(parsed.batched ? answers : answers[0], { headers: { "cache-control": "no-store" } });
-  } catch (error) {
-    console.error(`[rpc/sepolia] ${safeErrorText(error)}`);
-    return refuse(502, "the Sepolia RPC did not answer");
+    if (error instanceof QuotaReachedError) {
+      if (error.limit === "day") return refuse(429, "daily limit reached");
+      // viem waits for Retry-After and tries again. Without the header it gives up after a few seconds.
+      return refuse(429, "too many requests", { "retry-after": String(60 - new Date().getUTCSeconds()) });
+    }
+    console.error(`[rpc/sepolia] ${uncounted ? "refused, quota not checked: " : ""}${safeErrorText(error)}`);
+    return uncounted ? refuse(503, "temporarily unavailable") : refuse(502, "the Sepolia RPC did not answer");
   }
 }

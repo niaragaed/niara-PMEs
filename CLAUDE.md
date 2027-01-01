@@ -382,9 +382,15 @@ wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the serv
   client code calls. New client code that needs another read must add it there, with its parameters.
   Writes never pass through it: the visitor's wallet sends them through its own RPC.
 - It refuses a request from another origin, a body over 64 KB and a batch over 20 calls.
-- `take_rpc_quota()` (migration 0024) counts the calls of each visitor, per minute and per day, for every
-  server instance (`src/lib/web3/rpcQuota.ts`). It stores a keyed hash of the IP that changes every day,
-  never the IP. If the count fails, the read is refused.
+- **Shared reads** (`src/lib/web3/sharedReads.ts`): identical reads of all visitors cost one call every
+  12 s (3 s for `eth_blockNumber`). Errors, and transactions that aren't mined, are never kept. A page must
+  not expect a newer answer than that, except after its own transaction: the answer with the receipt sets
+  the cookie `niara_own_block`, and for 15 s that visitor reads the state at that block. So every write hook
+  must wait with `waitForTransactionReceipt` and then refetch.
+- `take_rpc_quota()` (migration 0024, `src/lib/web3/rpcQuota.ts`) counts for every server instance, per
+  visitor: calls that reach the RPC (300 a minute, 20,000 a day) and, apart, everything asked for (3,000 a
+  minute). It stores a keyed hash of the IP that changes every day, never the IP. If the count fails, the
+  read is refused.
 - `npm run build` ends with `scripts/check-client-bundle.ts`, which fails if an RPC URL with a key is in a
   file that a browser can download.
 
@@ -2436,6 +2442,7 @@ src/
                        networks), allowlisted reads
     web3/serverRpc.ts  the server's Sepolia client (SEPOLIA_RPC_URL) and
                        safeErrorText(), which keeps the URL out of errors
+    web3/sharedReads.ts  one Sepolia read for everybody who asks for the same thing
     web3/rpcQuota.ts   how many Sepolia reads one visitor may make, see
                        "Sepolia reads of the browser"
     web3/eventsSync.ts syncOnChainEvents(): the only sync (cron + backfill),

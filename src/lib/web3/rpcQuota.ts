@@ -3,13 +3,15 @@ import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// How much of the Alchemy quota one visitor may use through /api/rpc/sepolia. The counters are in
-// Postgres (migration 0024) because each server instance only sees its own requests.
+// What one visitor may use through /api/rpc/sepolia. The counters are in Postgres (migration 0024)
+// because each server instance only sees its own requests.
 //
-// An open offering page reads again every 10 to 15 s: 10 to 20 calls a minute. An event booth or an
-// office shares one address, so there is room for some 15 pages at once, and for 16 hours of one page.
+// Calls are what goes on to the RPC and costs money. Reads are everything the visitor asks for, which is
+// mostly answered from what somebody else just read (sharedReads.ts). An event booth or an office shares
+// one address: 30 open offerings ask for some 300 reads a minute there, and need about 10 calls.
 export const CALLS_PER_MINUTE = 300;
 export const CALLS_PER_DAY = 20_000;
+export const READS_PER_MINUTE = 3_000;
 
 const TIMEOUT_MS = 5_000;
 
@@ -35,15 +37,47 @@ function storedName(visitor: string): string {
   return createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(`rpc-quota ${day} ${visitor}`).digest("hex");
 }
 
-/** Counts the calls. Throws when they couldn't be counted: the caller must then refuse them. */
-export async function takeRpcQuota(ip: string | null, calls: number): Promise<"ok" | "minute" | "day"> {
+const ANSWERS = ["ok", "reads", "minute", "day"] as const;
+type Answer = (typeof ANSWERS)[number];
+
+/** The visitor reached a limit. Nothing was counted, and nothing was read. */
+export class QuotaReachedError extends Error {
+  constructor(readonly limit: Exclude<Answer, "ok">) {
+    super(`The visitor reached the limit: ${limit}`);
+    this.name = "QuotaReachedError";
+  }
+}
+
+/** Refused until the end of the minute, by visitor: a flood must not become a flood of the database. */
+const refused = new Map<string, { limit: Exclude<Answer, "ok">; minute: number }>();
+const MAX_REFUSED = 10_000;
+
+/**
+ * Counts what the visitor asks for. Throws QuotaReachedError at a limit, and any other error when it
+ * couldn't be counted: in both cases nothing may be read.
+ */
+export async function takeRpcQuota(ip: string | null, { reads = 0, calls = 0 }: { reads?: number; calls?: number }): Promise<void> {
   const visitor = ip && visitorOf(ip);
   if (!visitor) throw new Error("the request has no client address");
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Missing environment variable: SUPABASE_SERVICE_ROLE_KEY");
+  const client = storedName(visitor);
+  const minute = Math.floor(Date.now() / 60_000);
+  // Only 'reads' stops everything: at the other limits the visitor still gets what is shared.
+  const kind = `${client} ${calls > 0 ? "calls" : "reads"}`;
+  const known = refused.get(kind);
+  if (known?.minute === minute) throw new QuotaReachedError(known.limit);
+
   const { data, error } = await createAdminClient()
-    .rpc("take_rpc_quota", { p_client: storedName(visitor), p_calls: calls, p_per_minute: CALLS_PER_MINUTE, p_per_day: CALLS_PER_DAY })
+    .rpc("take_rpc_quota", {
+      p_client: client, p_reads: reads, p_calls: calls,
+      p_reads_per_minute: READS_PER_MINUTE, p_calls_per_minute: CALLS_PER_MINUTE, p_calls_per_day: CALLS_PER_DAY,
+    })
     .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
   if (error) throw new Error(`take_rpc_quota: ${error.message}`);
-  if (data !== "ok" && data !== "minute" && data !== "day") throw new Error("take_rpc_quota: unexpected answer");
-  return data;
+  const answer = ANSWERS.find((name) => name === data);
+  if (!answer) throw new Error("take_rpc_quota: unexpected answer");
+  if (answer === "ok") return;
+  if (refused.size >= MAX_REFUSED) refused.clear();
+  refused.set(kind, { limit: answer, minute });
+  throw new QuotaReachedError(answer);
 }
