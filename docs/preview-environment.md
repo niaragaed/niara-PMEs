@@ -325,6 +325,30 @@ Alchemy changes them.
 | Publication checks | 100,000 | The offering stays pending; the next visit checks it again |
 | Hourly sync | 200,000 | It answers 503, and continues the next day from where it stopped |
 
+What that means in practice, measured by `tests/rpc-load.test.ts` with the real route, counters and budgets
+against a local RPC and a simulated clock:
+
+| Situation | Reads asked for | Refused | Calls to the RPC | CU |
+|---|---|---|---|---|
+| 30 people on one offering and one IP, one hour, no wallet connected | 7,186 | 0 | 305 | 7,930 |
+| The same, all with a connected wallet | 9,016 | 0 | 2,110 | 54,860 |
+| One abuser with 20 IPs, a whole day | 10,400 | 4,631 | 5,769 | 149,994, all in the first minute |
+| One hourly sync | | | 3 | 100, so 2,400 a day |
+| `/socios`, one visit | | | 4 | 116 |
+| `/socios`, reloaded every 30 s all day | | | 11,520 | 334,080 a day, some 10M a month |
+
+- `/socios` doesn't poll: a page left open costs nothing until somebody reloads it, and all visits in the
+  same 30 seconds cost one.
+- One offering open somewhere all day costs up to 187,200 CU (26 every 12 s), more than the default budget,
+  and a second offering costs the same again. On a demo day, set `SEPOLIA_BROWSER_CU_PER_DAY` to
+  55,000 for each hour and offering with 30 connected wallets, and redeploy.
+- An abuser with enough addresses can use up the visitors' budget in a minute, and then nobody reads the
+  chain on the site's pages until 00:00 UTC. That is the limit working: the account, the sync, `/socios` and
+  everything else that uses the same account go on. To reopen the pages the same day, raise the variable.
+- All budgets used up every day is 850,000 CU a day, 25.5M a month.
+- A long sync pays for twenty `eth_getLogs` at a time after its first five calls, so `spent_cu` of a catch-up
+  can be up to 1,200 CU per run above what it used.
+
 The first refusal of the day is logged once: `[rpc budget] "<part>" used up its <number> CU of today`.
 How much was spent:
 

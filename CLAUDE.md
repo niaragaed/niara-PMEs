@@ -402,6 +402,8 @@ wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the serv
   so visitors can never stop the sync. A new server client needs a `spend`, and a new method its price in
   `CU`. If the count fails, nothing is read. Used up = HTTP 200 with the JSON-RPC error `READS_USED_UP`,
   which viem doesn't repeat and `describeOnChainError()` translates.
+- `tests/rpc-load.test.ts` measures an hour of 30 viewers, a day of an abuser, the sync and `/socios`. When its
+  numbers change, change the table in `docs/preview-environment.md` ("What the Sepolia reads cost") too.
 - A poll of a visible page costs budget: don't poll what can't change (`moeda()`, decimals), and poll a
   wallet's position slowly (only its own transactions change it). React Query stops in a hidden tab; a
   `setInterval` that reads a chain must check `document.hidden` itself.
