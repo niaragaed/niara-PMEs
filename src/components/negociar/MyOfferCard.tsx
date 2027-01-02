@@ -1,15 +1,8 @@
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { OfferingBanner } from "./OfferingBanner";
-import { formatBRL } from "@/lib/format";
 import type { ActiveOfferingSummary } from "@/lib/investments";
-import { getDictionary } from "@/lib/i18n/server";
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 // Card for the signed-in issuer's OWN active offering, in the matching category
 // (CategoryPage.tsx, "ownOfferings" section — visible only to the owner,
@@ -25,6 +18,7 @@ function formatDate(iso: string): string {
 // look like the same kind of "real").
 export async function MyOfferCard({ offering }: { offering: ActiveOfferingSummary }) {
   const dict = await getDictionary();
+  const { formatBRL, formatDate } = await getFormat();
   const t = dict.trade.myOfferingCard;
   const name = offering.issuerTradeName ?? offering.issuerLegalName;
 

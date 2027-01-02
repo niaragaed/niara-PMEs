@@ -1,9 +1,8 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatBRL } from "@/lib/format";
 import { MOCK_EVOLUTION } from "@/lib/mock/assets";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale } from "@/lib/i18n/client";
 import { intlLocale } from "@/lib/i18n/locale";
 
 type TooltipEntry = {
@@ -21,6 +20,7 @@ type ChartTooltipProps = {
 };
 
 function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
+  const { formatBRL } = useFormat();
   if (!active || !payload || payload.length === 0) return null;
 
   return (
@@ -37,6 +37,7 @@ function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
 
 export function PortfolioEvolutionChart() {
   const dict = useDictionary();
+  const { formatBRL } = useFormat();
   const locale = useLocale();
   const monthName = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", timeZone: "UTC" });
   const data = MOCK_EVOLUTION.map((point) => ({ ...point, month: monthName.format(new Date(Date.UTC(2026, point.month, 1))) }));

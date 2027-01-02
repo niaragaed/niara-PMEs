@@ -5,8 +5,7 @@ import Link from "next/link";
 import { confirmInvestment, type ConfirmInvestmentState } from "@/app/investir/actions";
 import { submitKyc } from "@/app/investir/kyc-actions";
 import { SectionGlow } from "@/components/ui/SectionGlow";
-import { formatBRL } from "@/lib/format";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 export type ActiveOfferingRow = {
   id: string;
@@ -30,12 +29,6 @@ export type MyReservationRow = {
 
 type KycStatus = "pending" | "approved" | "rejected";
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
-
 export function InvestPage({
   offerings,
   myReservations,
@@ -46,6 +39,7 @@ export function InvestPage({
   kycStatus: KycStatus;
 }) {
   const dict = useDictionary();
+  const { formatBRL, formatDate } = useFormat();
   const t = dict.invest;
 
   const [kycStatus, setKycStatus] = useState<KycStatus>(initialKycStatus);

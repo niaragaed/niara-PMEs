@@ -13,14 +13,13 @@ import { PublicationTerms, type DataToken } from "./PublicationTerms";
 import { usePublishOnChainGates } from "@/lib/web3/hooks/usePublishOnChainGates";
 import { usePublishOfferingOnChain } from "@/lib/web3/hooks/usePublishOfferingOnChain";
 import { UNIT_ON_CHAIN } from "@/lib/web3/gates";
-import { formatEth } from "@/lib/web3/format";
 import {
   confirmPublication,
   checkConsistency,
   type ConfirmPublicationState,
   type CheckConsistencyState,
 } from "@/app/empresa/ofertas/onchain-actions";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 type Props = {
   offeringId: string;
@@ -61,6 +60,7 @@ export function PublishOnChainPage({
   onchainLastError,
 }: Props) {
   const dict = useDictionary();
+  const { formatEth } = useFormat();
   const t = dict.companyOfferings.publishOnChain;
   const tg = t.gates;
   const tp = t.publication;

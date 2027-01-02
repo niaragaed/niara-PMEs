@@ -1,8 +1,7 @@
 "use client";
 import { CATEGORY_COLOR_VAR } from "@/lib/assets/derive";
-import { formatBRL, formatSignedPercent } from "@/lib/format";
 import { MOCK_POSITIONS, type Position } from "@/lib/mock/assets";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale } from "@/lib/i18n/client";
 import { localize } from "@/lib/i18n/locale";
 
 function changePercent(position: Position): number {
@@ -12,6 +11,7 @@ function changePercent(position: Position): number {
 
 export function PositionsTable() {
   const dict = useDictionary();
+  const { formatBRL, formatSignedPercent } = useFormat();
   const locale = useLocale();
   return (
     <div className="overflow-x-auto rounded-lg border border-panel-border bg-panel">

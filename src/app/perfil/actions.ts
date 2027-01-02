@@ -15,8 +15,10 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { resolveAccount, type AccountRole } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
-import { centsToReais, reaisToCents } from "@/lib/money";
-import { getDictionary } from "@/lib/i18n/server";
+import { isoToBirthDate } from "@/lib/masks";
+import { centsToReais } from "@/lib/money";
+import type { Locale } from "@/lib/i18n/locale";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { LIMITS } from "@/lib/input-limits";
 import { firstFieldErrors, investorFields, issuerFields } from "@/lib/registration-schemas";
@@ -58,13 +60,13 @@ export type LoadedProfile =
   | (SharedFields & {
       role: "investor";
       fullName: string;
-      birthDate: string; // DD/MM/YYYY, "" if not filled in yet
+      birthDate: string; // as typed in the visitor's language, "" if not filled in yet
     })
   | (SharedFields & {
       role: "issuer";
       legalName: string;
       tradeName: string;
-      annualRevenueReais: string; // "5.000.000,00", "" if not filled in yet
+      annualRevenueReais: string; // as typed in the visitor's language, "" if not filled in yet
       sector: string; // PUBLIC data — shown on the offering page (0008)
       businessSummary: string; // same
       publishCnpj: boolean; // opt-in — (masked) CNPJ on the public offering page (0009)
@@ -75,12 +77,6 @@ export type LoadedProfile =
 export type UpdateProfileState =
   | { status: "success" }
   | { status: "error"; message: string; fieldErrors?: Partial<Record<string, string>> };
-
-function isoToBrDate(value: string | null): string {
-  if (!value) return "";
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year}`;
-}
 
 export async function loadProfile(): Promise<LoadedProfile> {
   const supabase = await createServerSupabaseClient();
@@ -118,7 +114,7 @@ export async function loadProfile(): Promise<LoadedProfile> {
       email,
       fullName: data.full_name ?? "",
       taxId: data.tax_id ?? "",
-      birthDate: isoToBrDate(data.birth_date),
+      birthDate: data.birth_date ? isoToBirthDate(data.birth_date, await getLocale()) : "",
       phone: data.phone ?? "",
       walletAddress: data.wallet_address,
       solanaWalletAddress: data.solana_wallet_address ?? null,
@@ -159,7 +155,7 @@ export async function loadProfile(): Promise<LoadedProfile> {
     tradeName: data.trade_name ?? "",
     taxId: data.tax_id ?? "",
     annualRevenueReais:
-      data.annual_revenue_cents === null ? "" : centsToReais(BigInt(data.annual_revenue_cents)),
+      data.annual_revenue_cents === null ? "" : centsToReais(BigInt(data.annual_revenue_cents), await getLocale()),
     sector: data.sector ?? "",
     businessSummary: data.business_summary ?? "",
     publishCnpj: data.publish_cnpj ?? false,
@@ -212,9 +208,9 @@ export async function loadMyOfferingsSummary(): Promise<OfferingSummary[]> {
   return data;
 }
 
-function issuerUpdateSchema(e: Dictionary["serverErrors"]) {
+function issuerUpdateSchema(e: Dictionary["serverErrors"], locale: Locale) {
   return z.object({
-    ...issuerFields(e),
+    ...issuerFields(e, locale),
     sector: optionalText(e, LIMITS.sector),
     businessSummary: optionalText(e, LIMITS.businessSummary),
     publishCnpj: z.boolean(e.invalidValue),
@@ -251,7 +247,7 @@ export async function updateProfile(dataInput: unknown): Promise<UpdateProfileSt
   const admin = createAdminClient();
 
   if (role === "investor") {
-    const parsed = z.object(investorFields(e)).safeParse(dataInput);
+    const parsed = z.object(investorFields(e, await getLocale())).safeParse(dataInput);
     if (!parsed.success) {
       return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
     }
@@ -277,14 +273,9 @@ export async function updateProfile(dataInput: unknown): Promise<UpdateProfileSt
       return translateDbError(error, e);
     }
   } else {
-    const parsed = issuerUpdateSchema(e).safeParse(dataInput);
+    const parsed = issuerUpdateSchema(e, await getLocale()).safeParse(dataInput);
     if (!parsed.success) {
       return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
-    }
-
-    const annualRevenueCents = reaisToCents(parsed.data.annualRevenueReais);
-    if (annualRevenueCents === null) {
-      return { status: "error", message: e.fixFields, fieldErrors: { annualRevenueReais: e.moneyFormat } };
     }
 
     const { error } = await admin
@@ -293,7 +284,7 @@ export async function updateProfile(dataInput: unknown): Promise<UpdateProfileSt
         legal_name: parsed.data.legalName,
         trade_name: parsed.data.tradeName || null,
         tax_id: parsed.data.taxId,
-        annual_revenue_cents: annualRevenueCents.toString(),
+        annual_revenue_cents: parsed.data.annualRevenueReais.toString(),
         sector: parsed.data.sector || null,
         business_summary: parsed.data.businessSummary || null,
         publish_cnpj: parsed.data.publishCnpj,

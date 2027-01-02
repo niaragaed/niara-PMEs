@@ -20,7 +20,8 @@ import { createClient as createServerSupabaseClient } from "@/lib/supabase/serve
 import { BASE58_PUBKEY } from "@/lib/solana/config";
 import { LIMITS } from "@/lib/input-limits";
 import type { UpdateProfileState } from "./actions";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { LOCALES, type Locale } from "@/lib/i18n/locale";
 
 const VALIDITY_MS = 10 * 60 * 1000;
 // DER prefix (SubjectPublicKeyInfo) of a 32-byte ed25519 public key.
@@ -43,11 +44,20 @@ async function domain(): Promise<string> {
 }
 
 /**
- * The message the wallet signs. It's a protocol artifact, not interface copy: always in English,
- * whatever the interface language, because the server rebuilds it word for word to check the
- * signature (a language switch between prepare and save would otherwise break the comparison).
+ * The message the wallet signs, in the person's language: they read it in the wallet before signing.
+ * The server rebuilds it word for word to check the signature, so it is fixed here and not in the
+ * dictionaries, where somebody could change the text without knowing that.
  */
-function linkMessage(currentDomain: string, address: string, accountId: string, issuedOn: string) {
+function linkMessage(locale: Locale, currentDomain: string, address: string, accountId: string, issuedOn: string) {
+  if (locale === "pt") {
+    return [
+      `${currentDomain} quer vincular sua carteira Solana à sua conta Niara PMEs.`,
+      `Carteira: ${address}`,
+      `Conta: ${accountId}`,
+      `Emitida em: ${issuedOn}`,
+      "Esta assinatura não cria uma transação e não tem custo.",
+    ].join("\n");
+  }
   return [
     `${currentDomain} wants to link your Solana wallet to your Niara PMEs account.`,
     `Wallet: ${address}`,
@@ -63,7 +73,7 @@ export async function prepareSolanaLink(addressInput: unknown): Promise<{ status
   const e = (await getDictionary()).serverErrors;
   const address = z.string().trim().regex(BASE58_PUBKEY).safeParse(addressInput);
   if (!address.success) return { status: "error", message: e.solanaLink.invalidAddress };
-  return { status: "success", message: linkMessage(await domain(), address.data, accountId, new Date().toISOString()) };
+  return { status: "success", message: linkMessage(await getLocale(), await domain(), address.data, accountId, new Date().toISOString()) };
 }
 
 const linkSchema = z.object({
@@ -80,10 +90,13 @@ export async function saveSolanaWallet(input: unknown): Promise<UpdateProfileSta
   const { address, message, signature } = parsed.data;
 
   // The message must be exactly the one this server would issue for this account and this address,
-  // and still be within its validity — the time comes from inside the signed message itself.
-  const issuedOn = /^Issued at: (.+)$/m.exec(message)?.[1] ?? "";
+  // in either language (it may have been switched in between), and still be within its validity — the
+  // time comes from inside the signed message itself.
+  const issuedOn = /^(?:Issued at|Emitida em): (.+)$/m.exec(message)?.[1] ?? "";
   const when = Date.parse(issuedOn);
-  if (message !== linkMessage(await domain(), address, accountId, issuedOn) || !Number.isFinite(when)) {
+  const currentDomain = await domain();
+  const ours = LOCALES.some((locale) => message === linkMessage(locale, currentDomain, address, accountId, issuedOn));
+  if (!ours || !Number.isFinite(when)) {
     return { status: "error", message: e.solanaLink.invalidMessage };
   }
   if (Date.now() - when > VALIDITY_MS || when - Date.now() > 60_000) {

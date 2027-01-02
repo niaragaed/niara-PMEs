@@ -25,8 +25,8 @@ import { BASE58_SIGNATURE, SOLANA_NETWORK, SOLANA_UNIT_ON_CHAIN } from "@/lib/so
 import { keccak256, toHex } from "viem";
 import { currentBlockHeight, readVerifiedOfferingAccount, readPublicationTx } from "@/lib/solana/server";
 import { describeSolanaError } from "@/lib/solana/errors";
-import { formatBRL } from "@/lib/format";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { messageIn, storeMessage, type StoredMessage } from "@/lib/i18n/stored";
 import { publicationAttemptError, publicationAttemptFields } from "@/lib/validation";
 import type { ConfirmPublicationState, RegisterAttemptState, CheckConsistencyState } from "./onchain-actions";
 
@@ -107,17 +107,17 @@ export async function registerAttemptSolana(input: unknown): Promise<RegisterAtt
   return { status: "success" };
 }
 
-async function markDivergent(admin: ReturnType<typeof createAdminClient>, offeringId: string, accountId: string, reason: string) {
+async function markDivergent(admin: ReturnType<typeof createAdminClient>, offeringId: string, accountId: string, reason: StoredMessage) {
   await admin
     .from("offerings")
-    .update({ sync_status: "divergente", onchain_last_error: reason })
+    .update({ sync_status: "divergente", onchain_last_error: storeMessage(reason) })
     .eq("id", offeringId)
     .eq("issuer_id", accountId)
     .in("sync_status", ["pendente", "divergente"]);
   revalidatePath(`/empresa/ofertas/${offeringId}/publicar`);
 }
 
-async function resetToNotOnchain(admin: ReturnType<typeof createAdminClient>, offeringId: string, accountId: string, reason: string) {
+async function resetToNotOnchain(admin: ReturnType<typeof createAdminClient>, offeringId: string, accountId: string, reason: StoredMessage) {
   // Same rule as Sepolia: tx_hash and expected_emissor_wallet belong to the SAME attempt and go
   // back to null together, so a new attempt can freeze both again from scratch.
   await admin
@@ -127,7 +127,7 @@ async function resetToNotOnchain(admin: ReturnType<typeof createAdminClient>, of
       tx_hash: null,
       expected_emissor_wallet: null,
       solana_ultimo_bloco_valido: null,
-      onchain_last_error: reason,
+      onchain_last_error: storeMessage(reason),
     })
     .eq("id", offeringId)
     .eq("issuer_id", accountId)
@@ -147,6 +147,7 @@ async function resetToNotOnchain(admin: ReturnType<typeof createAdminClient>, of
  * Only then stores the addresses — always the ones read from the network.
  */
 export async function confirmPublicationSolana(offeringId: string): Promise<ConfirmPublicationState> {
+  const locale = await getLocale();
   const dict = await getDictionary();
   const e = dict.serverErrors;
   const solanaMessages = dict.chainErrors.solana;
@@ -183,7 +184,7 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
 
   let read;
   try {
-    read = await readPublicationTx(offering.tx_hash as string, solanaMessages);
+    read = await readPublicationTx(offering.tx_hash as string);
   } catch (err) {
     // RPC down — never mistake it for "the transaction doesn't exist".
     return { status: "error", message: describeSolanaError(err, solanaMessages) };
@@ -204,25 +205,25 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
       }
     }
     if (read.alreadyExpired && expired) {
-      const reason = e.publication.solanaExpired;
+      const reason: StoredMessage = (d) => d.serverErrors.publication.solanaExpired;
       await resetToNotOnchain(admin, parsedId.data, accountId, reason);
-      return { status: "reverted", reason };
+      return { status: "reverted", reason: messageIn(reason, locale) };
     }
     return { status: "pendente" };
   }
 
   if (read.status === "failed") {
-    await resetToNotOnchain(admin, parsedId.data, accountId, read.reason);
-    return { status: "reverted", reason: read.reason };
+    const failure = read.error;
+    const reason: StoredMessage = (d) => describeSolanaError(failure, d.chainErrors.solana);
+    await resetToNotOnchain(admin, parsedId.data, accountId, reason);
+    return { status: "reverted", reason: messageIn(reason, locale) };
   }
 
   if (read.events.length !== 1) {
-    const reason =
-      read.events.length === 0
-        ? e.publication.noOfferingCreatedEvent
-        : e.publication.multipleEvents;
+    const key = read.events.length === 0 ? "noOfferingCreatedEvent" : "multipleEvents";
+    const reason: StoredMessage = (d) => d.serverErrors.publication[key];
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
   const ev = read.events[0];
 
@@ -231,18 +232,18 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
   // do.
   const registeredOn = Math.floor(new Date(offering.opens_at as string).getTime() / 1000);
   if (read.blockTime !== null && read.blockTime < registeredOn - CLOCK_SKEW_S) {
-    const reason = e.publication.txBeforeAttempt;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.txBeforeAttempt;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   // And from THIS account's company: the event's cnpjRef is keccak256 of the registered CNPJ (same
   // computation as publicar/page.tsx).
   const { data: issuer } = await admin.from("issuers").select("tax_id").eq("id", accountId).maybeSingle();
   if (ev.cnpjRefHex.toLowerCase() !== keccak256(toHex((issuer?.tax_id as string | null) ?? "")).toLowerCase()) {
-    const reason = e.publication.cnpjMismatch;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.cnpjMismatch;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   const expected = {
@@ -258,9 +259,9 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
     ev.precoPorCota !== expected.precoPorCota ||
     ev.prazo !== expected.prazo
   ) {
-    const reason = e.publication.eventMismatchSolana;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.eventMismatchSolana;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   let account;
@@ -270,9 +271,9 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
     return { status: "error", message: describeSolanaError(err, solanaMessages) };
   }
   if (!account || account.issuer !== ev.emissor || account.shareMint !== ev.mintCota) {
-    const reason = e.publication.accountMismatch;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.accountMismatch;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   const { error: updateError } = await admin
@@ -306,6 +307,7 @@ export async function confirmPublicationSolana(offeringId: string): Promise<Conf
  * fixes either side.
  */
 export async function verifyConsistencySolana(offeringId: string): Promise<CheckConsistencyState> {
+  const locale = await getLocale();
   const dict = await getDictionary();
   const e = dict.serverErrors;
   const { role, accountId } = await resolveAccount();
@@ -340,39 +342,43 @@ export async function verifyConsistencySolana(offeringId: string): Promise<Check
   }
 
   const cents = (v: bigint) => Number(v / SOLANA_UNIT_ON_CHAIN);
-  const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-  const diffs: string[] = [];
+  const diffs: StoredMessage[] = [];
   if (account.minTarget !== BigInt(offering.target_min_cents) * SOLANA_UNIT_ON_CHAIN) {
-    diffs.push(e.publication.diffMinTarget(formatBRL(offering.target_min_cents / 100), formatBRL(cents(account.minTarget) / 100)));
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffMinTarget(formatBRL(offering.target_min_cents / 100), formatBRL(cents(account.minTarget) / 100)),
+    );
   }
   if (account.maxTarget !== BigInt(offering.hard_cap_cents) * SOLANA_UNIT_ON_CHAIN) {
-    diffs.push(e.publication.diffHardCap(formatBRL(offering.hard_cap_cents / 100), formatBRL(cents(account.maxTarget) / 100)));
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffHardCap(formatBRL(offering.hard_cap_cents / 100), formatBRL(cents(account.maxTarget) / 100)),
+    );
   }
   if (account.pricePerShare !== BigInt(offering.share_price_cents as number) * SOLANA_UNIT_ON_CHAIN) {
-    diffs.push(
-      e.publication.diffSharePrice(formatBRL((offering.share_price_cents as number) / 100), formatBRL(cents(account.pricePerShare) / 100)),
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffSharePrice(
+        formatBRL((offering.share_price_cents as number) / 100),
+        formatBRL(cents(account.pricePerShare) / 100),
+      ),
     );
   }
   if (account.deadline !== Math.floor(new Date(offering.closes_at as string).getTime() / 1000)) {
-    diffs.push(
-      e.publication.diffDeadline(
-        dateFormatter.format(new Date(offering.closes_at as string)),
-        dateFormatter.format(new Date(account.deadline * 1000)),
-      ),
+    diffs.push((d, { formatDate }) =>
+      d.serverErrors.publication.diffDeadline(formatDate(offering.closes_at as string), formatDate(account.deadline * 1000)),
     );
   }
 
   if (diffs.length > 0) {
-    const reason = e.publication.consistencyDrift(diffs.join("; "));
+    const reason: StoredMessage = (d, format) =>
+      d.serverErrors.publication.consistencyDrift(diffs.map((diff) => diff(d, format)).join("; "));
     await admin
       .from("offerings")
-      .update({ sync_status: "divergente", onchain_last_error: reason })
+      .update({ sync_status: "divergente", onchain_last_error: storeMessage(reason) })
       .eq("id", parsedId.data)
       .eq("issuer_id", accountId)
       .in("sync_status", ["confirmada", "divergente"]);
     revalidatePath(`/empresa/ofertas/${parsedId.data}/publicar`);
     revalidatePath("/empresa/ofertas");
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   await admin

@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 import { isPasswordTooLong, LIMITS } from "@/lib/input-limits";
 
 function mapAuthError(error: AuthError, t: Dictionary["partners"]["login"]["errors"]): string {
@@ -26,6 +26,7 @@ export function PartnersLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  useLocaleChange(() => setError(null)); // a message in the other language
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: FormEvent) {

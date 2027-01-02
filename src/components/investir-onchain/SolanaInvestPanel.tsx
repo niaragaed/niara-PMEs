@@ -25,9 +25,9 @@ import { useSolanaOffering } from "@/lib/solana/hooks/useSolanaOffering";
 import { useSolanaAction, type SolanaActionStatus } from "@/lib/solana/hooks/useSolanaAction";
 import { txInvest, txClose, txFaucet, txRelease, txRefund, txRedeem } from "@/lib/solana/instructions";
 import { SOLANA_MBRL_DECIMALS, SOLANA_FAUCET_MAX_MBRL, SOLANA_MBRL_UNIT, solanaExplorerAccountLink, linkExplorerSolanaTx } from "@/lib/solana/config";
-import { formatDeadline, formatToken } from "@/lib/web3/format";
+import { convertMoneyText, reaisToCents } from "@/lib/money";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
 
 const MBRL = "mBRL";
 
@@ -50,10 +50,6 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
       <div className="mt-4">{children}</div>
     </section>
   );
-}
-
-function fmt(value: bigint) {
-  return formatToken(value, SOLANA_MBRL_DECIMALS, MBRL);
 }
 
 function Return({ status, errorMessage, signature, success }: { status: SolanaActionStatus; errorMessage: string | null; signature: string | null; success: string }) {
@@ -99,6 +95,9 @@ export function SolanaInvestPanel({
   isIssuer?: boolean;
 }) {
   const dict = useDictionary();
+  const locale = useLocale();
+  const { formatDeadline, formatDecimal, formatToken } = useFormat();
+  const fmt = (value: bigint) => formatToken(value, SOLANA_MBRL_DECIMALS, MBRL);
   const t = dict.investOnChain;
   const ts = dict.solana.invest;
   const wallet = useSolanaWallet();
@@ -116,6 +115,7 @@ export function SolanaInvestPanel({
   const now = useNow();
   const [faucetAmount, setFaucetAmount] = useState("100");
   const [shareCount, setShareCount] = useState("1");
+  useLocaleChange((from, to) => setFaucetAmount((typed) => convertMoneyText(typed, from, to)));
 
   const zero = BigInt(0);
   const quantity = useMemo(() => (/^\d+$/.test(shareCount.trim()) ? BigInt(shareCount.trim()) : zero), [shareCount, zero]);
@@ -150,9 +150,9 @@ export function SolanaInvestPanel({
 
   async function handleFaucet() {
     if (!investor) return;
-    const n = Number(faucetAmount.replace(",", "."));
-    if (!Number.isFinite(n) || n <= 0 || n > SOLANA_FAUCET_MAX_MBRL) return;
-    await faucet.execute((c) => txFaucet(c, investor, BigInt(Math.round(n)) * SOLANA_MBRL_UNIT));
+    const cents = reaisToCents(faucetAmount.trim(), locale);
+    if (cents === null || cents <= zero || cents > BigInt(SOLANA_FAUCET_MAX_MBRL) * BigInt(100)) return;
+    await faucet.execute((c) => txFaucet(c, investor, (cents * SOLANA_MBRL_UNIT) / BigInt(100)));
     offeringRead.refetch();
   }
 
@@ -255,7 +255,7 @@ export function SolanaInvestPanel({
               <div className="sm:col-span-2">
                 <dt className="text-xs text-on-military-muted">{t.terms.feeLabel}</dt>
                 <dd className="mt-0.5 text-sm text-on-military">
-                  {offering.feeBps === 0 ? ts.noFee : t.terms.feeWithFee((offering.feeBps / 100).toFixed(2))}
+                  {offering.feeBps === 0 ? ts.noFee : t.terms.feeWithFee(formatDecimal(offering.feeBps / 100))}
                 </dd>
               </div>
               <div className="sm:col-span-2">

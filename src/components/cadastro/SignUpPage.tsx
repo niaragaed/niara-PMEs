@@ -10,6 +10,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { isPasswordTooLong, LIMITS } from "@/lib/input-limits";
 import {
   isValidCEP,
+  convertBirthDate,
   isValidBirthDate,
   isValidDocument,
   isValidEmail,
@@ -22,7 +23,9 @@ import {
 } from "@/lib/masks";
 import { createClient } from "@/lib/supabase/client";
 import type { AuthError } from "@supabase/supabase-js";
-import { useDictionary } from "@/lib/i18n/client";
+import { centsToReais, convertMoneyText } from "@/lib/money";
+import { useDictionary, useLocale, useLocaleChange } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locale";
 
 // The same list of states (UFs) as PersonalDataSection.tsx (/perfil) — duplicated here
 // deliberately for now, without extracting a shared module, so as not to
@@ -87,13 +90,13 @@ const EMPTY_FORM: FormData = {
   state: "",
 };
 
-function validate(data: FormData, personType: PersonType, dict: Dictionary): FormErrors {
+function validate(data: FormData, personType: PersonType, dict: Dictionary, locale: Locale): FormErrors {
   const errors: FormErrors = {};
   const t = dict.signUp.errors;
 
   if (personType === "pf") {
     if (!data.fullName.trim()) errors.fullName = t.required;
-    if (!isValidBirthDate(data.birthDate)) errors.birthDate = t.invalidDate;
+    if (!isValidBirthDate(data.birthDate, locale)) errors.birthDate = t.invalidDate;
   } else {
     if (!data.legalName.trim()) errors.legalName = t.required;
     if (!data.annualRevenueReais.trim()) errors.annualRevenueReais = t.required;
@@ -120,6 +123,7 @@ function validate(data: FormData, personType: PersonType, dict: Dictionary): For
 // persistent across the three steps.
 export function SignUpPage({ initialStep, email }: { initialStep: Step; email: string }) {
   const dict = useDictionary();
+  const locale = useLocale();
   const t = dict.signUp;
   const router = useRouter();
   const [supabase] = useState(() => createClient());
@@ -137,6 +141,18 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverState, setServerState] = useState<CreateAccountState | null>(null);
   const [isPending, startTransition] = useTransition();
+  useLocaleChange((from, to) => {
+    setDraft((typed) => ({
+      ...typed,
+      birthDate: convertBirthDate(typed.birthDate, from, to),
+      annualRevenueReais: convertMoneyText(typed.annualRevenueReais, from, to),
+    }));
+    // Messages already shown are in the previous language.
+    setAccountErrors({});
+    setAccountFormError(null);
+    setErrors({});
+    setServerState(null);
+  });
 
   const documentLabel = personType === "pf" ? t.fields.documentCpf : t.fields.documentCnpj;
 
@@ -189,7 +205,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
       const raw = event.target.value;
       let masked = raw;
       if (field === "taxId") masked = maskDocument(raw, personType);
-      else if (field === "birthDate") masked = maskBirthDate(raw);
+      else if (field === "birthDate") masked = maskBirthDate(raw, locale);
       else if (field === "phone") masked = maskPhone(raw);
       else if (field === "cep") masked = maskCEP(raw);
       setDraft((current) => ({ ...current, [field]: masked }));
@@ -198,7 +214,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const nextErrors = validate(draft, personType, dict);
+    const nextErrors = validate(draft, personType, dict, locale);
     setErrors(nextErrors);
     setServerState(null);
     if (Object.keys(nextErrors).length > 0) return;
@@ -442,7 +458,7 @@ export function SignUpPage({ initialStep, email }: { initialStep: Step; email: s
                       onChange={handleFieldChange("annualRevenueReais")}
                       error={errors.annualRevenueReais}
                       inputMode="decimal"
-                      placeholder="5.000.000,00"
+                      placeholder={centsToReais(BigInt(500000000), locale)}
                     />
                   )}
                   <ReadField label={t.fields.email} value={resolvedEmail} />

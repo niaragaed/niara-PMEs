@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { computeAllocation, type AllocationSlice, type AllocationView } from "@/lib/assets/derive";
-import { formatBRL, formatPercent } from "@/lib/format";
 import { MOCK_POSITIONS } from "@/lib/mock/assets";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale } from "@/lib/i18n/client";
 
 const VIEWS: { key: AllocationView; labelKey: "viewClass" | "viewAsset" | "viewSector" }[] = [
   { key: "class", labelKey: "viewClass" },
@@ -19,6 +18,7 @@ type DonutTooltipProps = {
 };
 
 function DonutTooltip({ active, payload }: DonutTooltipProps) {
+  const { formatBRL, formatPercent } = useFormat();
   const slice = payload?.[0]?.payload;
   if (!active || !slice) return null;
 
@@ -34,6 +34,7 @@ function DonutTooltip({ active, payload }: DonutTooltipProps) {
 
 export function AllocationDonut() {
   const dict = useDictionary();
+  const { formatBRL, formatPercent } = useFormat();
   const locale = useLocale();
   const [view, setView] = useState<AllocationView>("class");
   const slices = computeAllocation(MOCK_POSITIONS, view, dict.assets.categories, dict.assets.regions, locale);

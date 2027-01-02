@@ -17,8 +17,8 @@ categories keep a simulated order ticket, and the portfolio dashboard
 the partners (`/socios`, email allowlist) that combines real on-chain data
 with Supabase demo data, always in separate sections.
 
-The interface is available in **Portuguese and English** (language switcher in
-the header). See [`CLAUDE.md`](./CLAUDE.md) for the stack, architecture, design
+The interface is available in **English and Portuguese**. It opens in English, and the language switcher in the
+header changes it; the choice is shared by every Niara product ([`docs/language.md`](./docs/language.md)). See [`CLAUDE.md`](./CLAUDE.md) for the stack, architecture, design
 system and the project's full rules.
 
 ## Development

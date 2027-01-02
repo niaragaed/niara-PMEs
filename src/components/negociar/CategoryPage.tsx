@@ -15,7 +15,7 @@ import { listSolanaOfferings, solanaConnection, type SolanaOffering } from "@/li
 import { SOLANA_MBRL_DECIMALS } from "@/lib/solana/config";
 import { formatUnits } from "viem";
 import { SectionGlow } from "@/components/ui/SectionGlow";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 // Template reused by the 5 category routes (/negociar/token-pmes,
 // token-agro, token-imobiliario, token-auto, titulos-de-divida) — only
@@ -46,12 +46,10 @@ async function solanaProgramOfferings(): Promise<SolanaOffering[]> {
   }
 }
 
-function solanaMbrl(units: bigint): string {
-  return Number(formatUnits(units, SOLANA_MBRL_DECIMALS)).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-}
-
 export async function CategoryPage({ category }: { category: TokenCategory }) {
   const dict = await getDictionary();
+  const { formatNumber } = await getFormat();
+  const solanaMbrl = (units: bigint) => formatNumber(Number(formatUnits(units, SOLANA_MBRL_DECIMALS)));
   const t = dict.trade.categories[category];
   const tt = dict.trade.categoryTemplate;
   const offerings = getOfferingsByCategory(category);
@@ -122,7 +120,7 @@ export async function CategoryPage({ category }: { category: TokenCategory }) {
       name: o.company,
       maxTargetMbrl: solanaMbrl(o.maxTarget),
       pricePerShareMbrl: solanaMbrl(o.pricePerShare),
-      shares: o.pricePerShare > BigInt(0) ? (o.maxTarget / o.pricePerShare).toLocaleString("pt-BR") : "—",
+      shares: o.pricePerShare > BigInt(0) ? formatNumber(o.maxTarget / o.pricePerShare) : "—",
       state: o.state === "Aberta" && o.paused ? ("Pausada" as const) : o.state,
     }));
 

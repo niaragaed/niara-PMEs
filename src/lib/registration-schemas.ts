@@ -6,17 +6,12 @@
 // field errors come back in the interface language.
 import { z } from "zod";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { isValidCEP, isValidCNPJ, isValidCPF, isValidBirthDate, isValidPhone, onlyDigits } from "@/lib/masks";
+import { isValidCEP, isValidCNPJ, isValidCPF, birthDateToIso, isValidBirthDate, isValidPhone, onlyDigits } from "@/lib/masks";
+import type { Locale } from "@/lib/i18n/locale";
 import { LIMITS } from "@/lib/input-limits";
-import { maskedText, moneyText, optionalText, requiredText } from "@/lib/validation";
+import { maskedText, moneyInCents, optionalText, requiredText } from "@/lib/validation";
 
 type ServerErrors = Dictionary["serverErrors"];
-
-// DD/MM/YYYY (form format) -> YYYY-MM-DD (Postgres date column format).
-export function brDateToIso(value: string): string {
-  const [day, month, year] = value.split("/");
-  return `${year}-${month}-${day}`;
-}
 
 export function addressFields(e: ServerErrors) {
   return {
@@ -35,21 +30,24 @@ export function addressFields(e: ServerErrors) {
   };
 }
 
-export function investorFields(e: ServerErrors) {
+/** `locale` is the format the date and the amount were typed in. */
+export function investorFields(e: ServerErrors, locale: Locale) {
   return {
     fullName: requiredText(e, LIMITS.fullName, e.person.fullName),
     taxId: maskedText(LIMITS.taxId, isValidCPF, e.person.cpf).transform(onlyDigits),
-    birthDate: maskedText(LIMITS.birthDate, isValidBirthDate, e.person.birthDate).transform(brDateToIso),
+    birthDate: maskedText(LIMITS.birthDate, (value) => isValidBirthDate(value, locale), e.person.birthDate).transform(
+      (value) => birthDateToIso(value, locale) as string,
+    ),
     ...addressFields(e),
   };
 }
 
-export function issuerFields(e: ServerErrors) {
+export function issuerFields(e: ServerErrors, locale: Locale) {
   return {
     legalName: requiredText(e, LIMITS.legalName, e.company.legalName),
     tradeName: optionalText(e, LIMITS.tradeName),
     taxId: maskedText(LIMITS.taxId, isValidCNPJ, e.company.cnpj).transform(onlyDigits),
-    annualRevenueReais: moneyText(e, e.company.revenueRequired, e.moneyFormatLong),
+    annualRevenueReais: moneyInCents(e, locale, e.company.revenueRequired, e.moneyFormatLong),
     ...addressFields(e),
   };
 }

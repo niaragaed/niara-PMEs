@@ -1,16 +1,12 @@
 import { AlertTriangle } from "lucide-react";
 import type { SyncStatus } from "@/lib/web3/events";
-import { getDictionary } from "@/lib/i18n/server";
-
-// Explicit time zone: the server (Vercel) runs in UTC.
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-const when = (iso: string) => dateFormatter.format(new Date(iso));
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 /** How far the Sepolia events of the page go, and a warning only when some blocks are not on it. `null` = unreadable. */
 export async function OnChainSyncNotice({ status }: { status: SyncStatus | null }) {
   const dict = await getDictionary();
+  const { formatNumber: number, formatDateTime: when } = await getFormat();
   const t = dict.partners.sync;
-  const number = (value: number) => value.toLocaleString("pt-BR");
 
   const warnings: string[] = [];
   if (!status) warnings.push(t.unreadable);

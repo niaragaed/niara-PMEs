@@ -1,16 +1,9 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { formatBRL } from "@/lib/format";
 import { SyncStatusBadge } from "@/components/empresa/publicar/SyncStatusBadge";
 import type { OfferingSummary } from "@/app/perfil/actions";
-import { useDictionary } from "@/lib/i18n/client";
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 // A summary, not CRUD: it only reads the signed-in company's REAL offerings (via
 // loadMyOfferingsSummary, filtered by accountId on the server) and links to
@@ -18,6 +11,7 @@ function formatDate(iso: string): string {
 // Only rendered for issuers (see ProfilePage) — an investor has no offerings.
 export function MyOffersSection({ offerings }: { offerings: OfferingSummary[] }) {
   const dict = useDictionary();
+  const { formatBRL, formatDate } = useFormat();
   const t = dict.profile.myOfferings;
 
   return (

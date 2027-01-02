@@ -226,8 +226,8 @@ test("the notice warns only about blocks that are not on the page", async (t) =>
   const { sync } = await setup(t, { head: 1_100, finalized: 1_000, deployed: { [A]: 1 } });
   await sync();
   const { status } = await visit();
-  for (const [locale, dict] of [["en", en], ["pt", pt]] as const) {
-    state.cookies = [{ name: "niara_locale", value: locale }];
+  for (const [locale, dict, from, to, since] of [["en", en, "1,001", "41,000", "Dec 28, 2026, 2:00 PM"], ["pt", pt, "1.001", "41.000", "28/12/2026, 14:00"]] as const) {
+    state.cookies = [{ name: "niara_ui_lang", value: locale }];
     const html = async (value: SyncStatus | null) => renderToStaticMarkup(await OnChainSyncNotice({ status: value })).replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
     const text = dict.partners.sync;
     assert.ok(!(await html(status)).includes('role="alert"'));
@@ -235,9 +235,9 @@ test("the notice warns only about blocks that are not on the page", async (t) =>
     assert.ok(!(await html({ ...status, lastSyncedBlock: null, lastSyncedAt: null })).includes('role="alert"'));
 
     const bounded = await html({ ...status, missing: { from: 1_001, to: 41_000, since: "2026-12-28T17:00:00.000Z" } });
-    assert.ok(bounded.includes('role="alert"') && bounded.includes(text.missing("1.001", "41.000", "28/12/2026, 14:00")), bounded);
+    assert.ok(bounded.includes('role="alert"') && bounded.includes(text.missing(from, to, since)), bounded);
     const offline = await html({ ...status, lastSyncedAt: "2026-12-28T17:00:00.000Z", missing: { from: 1_001, to: null, since: null } });
-    assert.ok(offline.includes(text.missingAfterSaved("1.001", "28/12/2026, 14:00")), offline);
+    assert.ok(offline.includes(text.missingAfterSaved(from, since)), offline);
     assert.ok((await html({ ...status, offeringsNotRead: 2 })).includes(text.offeringsNotRead("2")));
     assert.ok((await html(null)).includes(text.unreadable));
   }

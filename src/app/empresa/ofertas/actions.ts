@@ -13,12 +13,12 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { chain } from "@/lib/adapters";
 import { resolveAccount } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { reaisToCents } from "@/lib/money";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { MAX_ADDITIONAL_LOT_PCT, MAX_WINDOW_DAYS, MS_PER_DAY } from "@/lib/input-limits";
 import { firstFieldErrors } from "@/lib/registration-schemas";
-import { moneyText, wholeNumber } from "@/lib/validation";
+import { moneyInCents, wholeNumber } from "@/lib/validation";
+import type { Locale } from "@/lib/i18n/locale";
 
 export type OfferingActionState =
   | { status: "success" }
@@ -29,10 +29,10 @@ export type OfferingActionState =
 // backstop. The values are database codes, not interface copy.
 const OFFERING_CATEGORIES = ["pmes", "agro", "imobiliario", "auto", "divida"] as const;
 
-function createOfferingSchema(e: Dictionary["serverErrors"]) {
+function createOfferingSchema(e: Dictionary["serverErrors"], locale: Locale) {
   return z.object({
-    baseCapReais: moneyText(e, e.offerings.valueRequired, e.moneyFormat),
-    targetMinReais: moneyText(e, e.offerings.minTargetRequired, e.moneyFormat),
+    baseCapReais: moneyInCents(e, locale, e.offerings.valueRequired, e.moneyFormat),
+    targetMinReais: moneyInCents(e, locale, e.offerings.minTargetRequired, e.moneyFormat),
     additionalLotPct: wholeNumber({
       min: 0,
       max: MAX_ADDITIONAL_LOT_PCT,
@@ -45,7 +45,7 @@ function createOfferingSchema(e: Dictionary["serverErrors"]) {
       required: e.offerings.windowRequired,
       invalid: e.offerings.invalidWindow,
     }),
-    sharePriceReais: moneyText(e, e.offerings.valuePerShareRequired, e.moneyFormat),
+    sharePriceReais: moneyInCents(e, locale, e.offerings.valuePerShareRequired, e.moneyFormat),
     category: z.enum(OFFERING_CATEGORIES, { message: e.offerings.selectCategory }),
     // The network the offering will be published on (offerings.rede, migration 0017). Only the
     // intent: until there is a publication attempt, the publish screen still lets the issuer switch,
@@ -98,25 +98,12 @@ export async function createOffering(dataInput: unknown): Promise<OfferingAction
     return { status: "error", message: e.issuersOnly.createOfferings };
   }
 
-  const parsed = createOfferingSchema(e).safeParse(dataInput);
+  const parsed = createOfferingSchema(e, await getLocale()).safeParse(dataInput);
   if (!parsed.success) {
     return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
   }
 
-  const baseCapCents = reaisToCents(parsed.data.baseCapReais);
-  const targetMinCents = reaisToCents(parsed.data.targetMinReais);
-  const sharePriceCents = reaisToCents(parsed.data.sharePriceReais);
-  if (baseCapCents === null || targetMinCents === null || sharePriceCents === null) {
-    return {
-      status: "error",
-      message: e.fixFields,
-      fieldErrors: {
-        ...(baseCapCents === null ? { baseCapReais: e.moneyFormat } : {}),
-        ...(targetMinCents === null ? { targetMinReais: e.moneyFormat } : {}),
-        ...(sharePriceCents === null ? { sharePriceReais: e.moneyFormat } : {}),
-      },
-    };
-  }
+  const { baseCapReais: baseCapCents, targetMinReais: targetMinCents, sharePriceReais: sharePriceCents } = parsed.data;
 
   const hardCapCents = computeHardCapCents(baseCapCents, parsed.data.additionalLotPct);
 

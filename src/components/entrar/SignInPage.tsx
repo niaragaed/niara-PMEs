@@ -12,7 +12,7 @@ import { isValidEmail } from "@/lib/masks";
 import { createClient } from "@/lib/supabase/client";
 import { resolvePostLoginDestination } from "@/app/entrar/actions";
 import type { AuthError } from "@supabase/supabase-js";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 
 type FormErrors = { email?: string; password?: string };
 
@@ -60,6 +60,10 @@ export function SignInPage({
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  useLocaleChange(() => {
+    setErrors({});
+    setFormError(null);
+  }); // a message in the other language
   const [pending, setPending] = useState(false);
 
   function validate(): boolean {

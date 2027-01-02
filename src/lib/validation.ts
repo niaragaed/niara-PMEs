@@ -4,7 +4,8 @@
 import { z } from "zod";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { LIMITS, MAX_WINDOW_DAYS, MS_PER_DAY } from "@/lib/input-limits";
-import { MONEY_FORMAT } from "@/lib/money";
+import type { Locale } from "@/lib/i18n/locale";
+import { reaisToCents } from "@/lib/money";
 
 type ServerErrors = Dictionary["serverErrors"];
 
@@ -16,8 +17,14 @@ export function optionalText(e: ServerErrors, max: number) {
   return z.string(e.invalidValue).trim().max(max, e.tooLong(max));
 }
 
-export function moneyText(e: ServerErrors, required: string, format: string) {
-  return requiredText(e, LIMITS.money, required).regex(MONEY_FORMAT, format);
+/** An amount typed in the format of `locale`, as cents. */
+export function moneyInCents(e: ServerErrors, locale: Locale, required: string, format: string) {
+  return requiredText(e, LIMITS.money, required).transform((text, ctx): bigint => {
+    const cents = reaisToCents(text, locale);
+    if (cents !== null) return cents;
+    ctx.addIssue({ code: "custom", message: format });
+    return z.NEVER;
+  });
 }
 
 /** A masked field (CPF, phone, ...): `max` bounds what is typed, `isValid` checks the digits. */

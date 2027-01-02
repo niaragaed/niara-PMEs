@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import { OfferingBanner } from "./OfferingBanner";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 // Showcase card for a self-service SME offering (published by the issuer itself via
 // OfertaOrquestrador, see CLAUDE.md "/empresa/ofertas screen" → Phase 3) already confirmed
@@ -20,10 +20,6 @@ import { useDictionary } from "@/lib/i18n/client";
 // reconciliation, see "Continuous reconciliation" in CLAUDE.md). 1 MockBRL unit = 1 "real
 // equivalent" (UNIT_ON_CHAIN's comment, src/lib/web3/gates.ts) — hence cents/100 → mBRL, the same
 // conversion already used in checkConsistency()'s diff messages.
-function formatMbrl(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-}
-
 export function SelfServiceSmesCard({
   id,
   name,
@@ -46,6 +42,7 @@ export function SelfServiceSmesCard({
   rede?: "sepolia" | "solana-devnet";
 }) {
   const dict = useDictionary();
+  const { formatNumber } = useFormat();
   const t = dict.trade.smesOnChain;
 
   return (
@@ -68,18 +65,18 @@ export function SelfServiceSmesCard({
         <dl className="mt-1 grid grid-cols-3 gap-x-3 gap-y-2">
           <div>
             <dt className="text-xs text-ink-muted">{t.fundraisingTarget}</dt>
-            <dd className="mt-0.5 text-sm font-medium text-ink">{formatMbrl(hardCapCents)} mBRL</dd>
+            <dd className="mt-0.5 text-sm font-medium text-ink">{formatNumber(hardCapCents / 100)} mBRL</dd>
           </div>
           <div>
             <dt className="text-xs text-ink-muted">{t.pricePerShare}</dt>
             <dd className="mt-0.5 text-sm font-medium text-ink">
-              {sharePriceCents === null ? "—" : `${formatMbrl(sharePriceCents)} mBRL`}
+              {sharePriceCents === null ? "—" : `${formatNumber(sharePriceCents / 100)} mBRL`}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-ink-muted">{t.shares}</dt>
             <dd className="mt-0.5 text-sm font-medium text-ink">
-              {sharesCount === null ? "—" : sharesCount.toLocaleString("pt-BR")}
+              {sharesCount === null ? "—" : formatNumber(sharesCount)}
             </dd>
           </div>
         </dl>

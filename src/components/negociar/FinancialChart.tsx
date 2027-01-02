@@ -1,9 +1,8 @@
 "use client";
 
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatBRL } from "@/lib/format";
 import type { MonthlyFinancials } from "@/lib/mock/offerings";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale } from "@/lib/i18n/client";
 import { intlLocale } from "@/lib/i18n/locale";
 
 type TooltipEntry = { value?: unknown; name?: string | number };
@@ -17,6 +16,7 @@ type ChartTooltipProps = {
 };
 
 function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
+  const { formatBRL } = useFormat();
   if (!active || !payload || payload.length === 0) return null;
 
   return (
@@ -33,6 +33,7 @@ function ChartTooltip({ active, label, payload }: ChartTooltipProps) {
 
 export function FinancialChart({ series }: { series: MonthlyFinancials[] }) {
   const dict = useDictionary();
+  const { formatBRL } = useFormat();
   const locale = useLocale();
   const t = dict.trade.offering.financial;
   const monthName = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", timeZone: "UTC" });

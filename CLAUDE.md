@@ -292,11 +292,15 @@ references (e.g. the MetaMask home), never their dark look or their copy.
   - Client Components: `const dict = useDictionary()` / `useLocale()`
     (`src/lib/i18n/client.tsx`, from the `<I18nProvider>` mounted in the root
     layout).
-  - The language comes from the `niara_locale` cookie; without it, the first
-    visit follows the browser's `Accept-Language` (Portuguese → `pt`, anything
-    else → `en`). The `EN · PT` switcher in the header (`LanguageSwitcher.tsx`)
-    calls the `switchLocale` Server Action (`src/app/actions/set-locale.ts`),
-    which sets the cookie. Routes don't change with the language.
+  - 🔴 **The site always opens in English**, whatever the browser says;
+    Portuguese only after the person chooses it. The choice is the cookie
+    `niara_ui_lang`, shared by every Niara product: `docs/language.md` is the
+    contract, and a change there is a change in all of them. The `EN · PT`
+    switcher in the header (`LanguageSwitcher.tsx`) calls the `switchLocale`
+    Server Action (`src/app/actions/set-locale.ts`), which writes it.
+    `src/proxy.ts` moves a choice made with the old `niara_locale` once, and
+    `LanguageSync.tsx` renders again when the choice changed in another tab or
+    product. Routes don't change with the language.
   - `<html lang>` follows the language (`htmlLang()`: `pt-BR` or `en`), and so
     does the page metadata (`generateMetadata` in the root layout).
   - Server Action error messages also come from the dictionary
@@ -308,14 +312,21 @@ references (e.g. the MetaMask home), never their dark look or their copy.
     `src/lib/mock/`) is a `LocalizedText` (`{ pt, en }`) in the mock itself, read
     with `localize(text, locale)`. Data typed by real users (offering and issuer
     fields in Supabase) is shown as typed, never translated.
-  - **Numbers, money and dates stay in pt-BR format in both languages**
-    (`R$ 5.000.000,00`, `19/07/2026`): it's a BRL product, and the money inputs
-    parse pt-BR (`reaisToCents`). `intlLocale()` exists for language-dependent
-    text formatting only (month names, sorting with `localeCompare`).
-  - `offerings.onchain_last_error` stores the reason in the language of whoever
-    triggered the check — an accepted limitation of a stored, human-readable
-    reason.
+  - **Numbers, money and dates follow the language** (`R$5,000,000.00` and
+    `Jul 19, 2026`, or `R$ 5.000.000,00` and `19/07/2026`); the currency is always
+    BRL. Use `useFormat()` in Client Components and `getFormat()` on the server,
+    never `Intl` or `toLocaleString` directly. What a person types is read in the
+    format of the language too (`reaisToCents(value, locale)`): an amount in the
+    other format is refused, never misread.
+  - A form keeps what was typed when the language changes (`useLocaleChange()`:
+    convert amounts and dates, clear the messages).
+  - `offerings.onchain_last_error` stores the reason in both languages
+    (`storeMessage()`/`readMessage()`, `src/lib/i18n/stored.ts`).
 - Don't hardcode interface strings in JSX; add the key to **both** dictionaries.
+  `tests/language-texts.test.ts` fails on a text written in a component, on a key
+  in one language only and on an English word left in Portuguese;
+  `tests/language-pages.test.ts` renders every page in both languages, so a new
+  page needs a row there.
 
 ## No AI attribution (hard rule)
 
@@ -1122,7 +1133,7 @@ each with a label + an accent bar on the left (`bg-salmon`, decorative) and a gr
 of indicator cards (`grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))`,
 which stacks by itself on mobile). Each card has the indicator name + a "?"
 button (`HelpCircle` from lucide-react) + a fictitious formatted value
-(`number`: 2 decimal places, pt-BR format; `percent`: the same + `%`). The names, unit and
+(`number`: 2 decimal places; `percent`: the same + `%`). The names, unit and
 explanation text of each indicator live in
 `dict.trade.offering.indicators.groups` (i18n); the (fictitious) numeric
 values themselves live in `DEMO_INDICATORS` (`src/lib/mock/offerings.ts`).
@@ -2282,9 +2293,9 @@ Fair).
 
 ```
 src/
-  proxy.ts             Next 16 (was middleware.ts) — only refreshes the
-                       Supabase session on each navigation, see "Backend
-                       (Supabase)"
+  proxy.ts             Next 16 (was middleware.ts) — refreshes the Supabase
+                       session on each navigation, see "Backend (Supabase)",
+                       and moves the old language cookie once
   app/                 routes (App Router) — route segments stay Portuguese,
                        see "Language"
     layout.tsx         async root layout (Next 16): reads the locale, sets
@@ -2293,7 +2304,9 @@ src/
                        from the cookie
     providers.tsx      Providers (WagmiProvider + QueryClientProvider) —
                        see "/perfil screen", section "4. Wallet"
-    actions/set-locale.ts  switchLocale() — sets the niara_locale cookie
+    actions/set-locale.ts  switchLocale() — writes the niara_ui_lang cookie
+    not-found.tsx, error.tsx, global-error.tsx  in both languages (Next.js's own are
+                       in English only); the last one replaces the layout
     cadastro/          account creation (3 steps), see "/cadastro screen" —
                        actions.ts: createAccount()
     entrar/            sign-in (full-screen overlay, see "/entrar screen");
@@ -2390,18 +2403,20 @@ src/
     hero/              hero (headline, CTAs), HeroParallaxLayers (glow +
                        ringed planet motif, decorative)
     nav/               Header/HeaderClient, NavDropdown, AccountMenu,
-                       LanguageSwitcher, Footer
+                       LanguageSwitcher, LanguageSync, Footer
     motion/            Reveal/RevealGroup (framer-motion micro-reveals)
     scroll/            LenisProvider (smooth scroll + ScrollTrigger sync)
     sections/          home scroll narrative, incl. the "How it works" pin
-    ui/                shared (Logo, SectionGlow)
+    ui/                shared (Logo, SectionGlow, MessagePage)
   lib/
     i18n/              pt-br.ts + en.ts (dictionaries, same keys),
                        dictionaries.ts (Dictionary type), locale.ts (Locale,
-                       cookie, Accept-Language, htmlLang/intlLocale,
+                       the shared cookie, htmlLang/intlLocale,
                        LocalizedText/localize), server.ts (getDictionary/
-                       getLocale), client.tsx (I18nProvider/useDictionary/
-                       useLocale) — see "Language"
+                       getLocale/getFormat), client.tsx (I18nProvider/
+                       useDictionary/useLocale/useFormat/useLocaleChange),
+                       stored.ts (a stored text in both languages) — see
+                       "Language"
     supabase/          client.ts (browser) / server.ts (Server
                        Components/Actions) / admin.ts (service role,
                        bypasses RLS, server-only) — see "Backend (Supabase)"
@@ -2431,15 +2446,16 @@ src/
                        "MOCK-", see "Backend (Supabase)" → "Ports & adapters"
     investments.ts     offering/investment reads with an explicit
                        allowlist (never select('*'))
-    money.ts           MONEY_FORMAT (regex) / reaisToCents / centsToReais —
-                       parsing of the pt-BR money fields of the real forms
+    money.ts           reaisToCents / centsToReais / convertMoneyText — typed
+                       amounts, in the format of the language
     storage/           issuer-logo.ts / issuer-banner.ts — upload and
                        versioned URL in Supabase Storage
     assets/derive.ts   pure derivation functions (totals, allocation by
                        class/asset/region) from the /ativos mock
     categories.ts      CATEGORY_META: icon + color tokens + href per token
                        category, used on the /negociar screens
-    format.ts          formatBRL/formatSignedBRL/formatPercent (Intl pt-BR)
+    format.ts          formatters(locale): money, numbers, dates and on-chain
+                       values (bigint) as shown, through useFormat()/getFormat()
     investor-profile.ts pure investor profile scoring/categorization (the
                        questionnaire content comes from the dictionaries)
     masks.ts           format masks and checks (CPF/CNPJ/CEP/phone/date) —
@@ -2483,8 +2499,6 @@ src/
     web3/events.ts     what /socios shows: saved events + the chain after each
                        offering's cursor
     shared-cache.ts    shared(): one result for every visitor for N seconds
-    web3/format.ts     formatToken/formatEth/formatDeadline — on-chain value
-                       formatting (bigint)
     web3/demoConstants.ts  fixed target/price/cap/shares/deadline of the 10
                        legacy Sepolia offerings, mirrored from the Solidity
                        script
@@ -2513,6 +2527,8 @@ tests/                 `npm test`: offline, with Supabase and the Next.js reques
                        against a real Postgres (PGlite) with the real migrations
                        (support/database.ts) and a local Sepolia (support/chain.ts)
 docs/
+  language.md          the language rule and cookie of every Niara product: the contract
+                       that the others copy
   preview-environment.md  how to build the Supabase project and variables of the Vercel
                        previews from zero. Previews never use production's project
 scripts/

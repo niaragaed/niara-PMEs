@@ -11,6 +11,8 @@ import { confirmInvestment, loadPublicOffering, reserveInvestment } from "@/app/
 import { saveWallet, updateProfile } from "@/app/perfil/actions";
 import { prepareSolanaLink, saveSolanaWallet } from "@/app/perfil/solana-actions";
 import { en } from "@/lib/i18n/en";
+import { LANG_COOKIE, type Locale } from "@/lib/i18n/locale";
+import { pt } from "@/lib/i18n/pt-br";
 import { LIMITS } from "@/lib/input-limits";
 import { investorFields, issuerFields } from "@/lib/registration-schemas";
 import { loadConfirmedOnChainOfferingById } from "@/lib/web3/confirmedOfferings";
@@ -64,8 +66,11 @@ function objectCases({ name, valid, fields, run }: ObjectSpec): ValidationCase[]
 
 const uuidOk = [OFFERING_ID, OFFERING_ID.toUpperCase(), "00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff"];
 const uuidBad = ["", "abc", 7, ` ${OFFERING_ID}`, OFFERING_ID.replaceAll("-", ""), `${OFFERING_ID}0`, "33333333-3333-9333-8333-333333333333", "33333333-3333-4333-1333-333333333333", `${OFFERING_ID}\n`];
-const moneyOk = ["0", "5000000", "5.000.000,00", "1,5", " 10,00 ", "9.999.999.999,99", "9".repeat(LIMITS.money)];
-const moneyBad = ["", "   ", "abc", "-1", "1.00", "1,234", "1,", "5 000", "1e3", 10, "10.000.000.000,00", "9".repeat(LIMITS.money + 1)];
+// Amounts and dates are typed in the format of the language, and the other one's is refused.
+const moneyOk = ["0", "5000000", "5,000,000.00", "1.5", " 10.00 ", "9,999,999,999.99", "9".repeat(LIMITS.money)];
+const moneyBad = ["", "   ", "abc", "-1", "1,00", "1.234", "1.", "5 000", "1e3", 10, "10,000,000,000.00", "9".repeat(LIMITS.money + 1)];
+const moneyOkPt = ["0", "5000000", "5.000.000,00", "1,5", " 10,00 ", "9.999.999.999,99", "9".repeat(LIMITS.money)];
+const moneyBadPt = ["", "   ", "abc", "-1", "1.00", "1,234", "1,", "5 000", "1e3", 10, "10.000.000.000,00", "9".repeat(LIMITS.money + 1)];
 // "é" is one character but two bytes, and " " at the ends is trimmed before counting.
 const requiredText = (max: number): Field => ({ ok: ["a", "  padded  ", "é".repeat(max), ` ${"x".repeat(max)} `], bad: ["", "   ", 5, "x".repeat(max + 1), long] });
 const optionalText = (max: number): Field => ({ ok: ["", "   ", "text", "é".repeat(max)], bad: [5, "x".repeat(max + 1), long] });
@@ -83,12 +88,12 @@ const address: Record<string, Field> = {
   state: { ok: ["sp", " RJ "], bad: ["", "S", "SPX", "S1"] },
 };
 const validAddress = { phone: "(11) 3333-4444", cep: "01310-100", street: "Rua A", number: "10", complement: "", district: "Centro", city: "São Paulo", state: "SP" };
-const investor = { fullName: "Demo Person", taxId: "123.456.789-01", birthDate: "29/02/2000", ...validAddress };
-const issuer = { legalName: "Demo Ltda", tradeName: "", taxId: "12.345.678/0001-90", annualRevenueReais: "1.000.000,00", ...validAddress };
+const investor = { fullName: "Demo Person", taxId: "123.456.789-01", birthDate: "2000-02-29", ...validAddress };
+const issuer = { legalName: "Demo Ltda", tradeName: "", taxId: "12.345.678/0001-90", annualRevenueReais: "1,000,000.00", ...validAddress };
 const investorSpec: Record<string, Field> = {
   fullName: requiredText(LIMITS.fullName),
   taxId: { ok: ["12345678901", padded("12345678901", LIMITS.taxId)], bad: [padded("12345678901", LIMITS.taxId + 1), "", "1234567890", "123456789012"] },
-  birthDate: { ok: ["01/01/1900"], bad: ["", "31/02/2000", "29/02/2001", "01/13/2000", "2000-01-01", "1/1/2000", "31/12/1899", "01/01/9999"] },
+  birthDate: { ok: ["1900-01-01"], bad: ["", "2000-02-31", "2001-02-29", "2000-13-01", "01/01/2000", "2000-1-1", "1899-12-31", "9999-01-01"] },
   ...address,
 };
 const issuerSpec: Record<string, Field> = {
@@ -103,6 +108,7 @@ const issuerSpec: Record<string, Field> = {
 function normalize(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value ?? null, (key, v: unknown) => {
+      if (typeof v === "bigint") return String(v);
       if (key === "opens_at" || key === "closes_at") return "<date>";
       if (typeof v === "string" && v.length > 1000) return `<${v.length} chars>`;
       if (typeof v === "string") return v.replace(/Issued at: \S+/, "Issued at: <date>");
@@ -120,8 +126,9 @@ const parse = (schema: z.ZodType) => async (input: unknown) => {
 
 /** Runs an action as a signed-in account; `rejections` are the messages it answers when its schema refuses the input. */
 const action =
-  (role: "investor" | "issuer" | null, call: (input: unknown) => Promise<unknown>, rejections: string[]) => async (input: unknown) => {
+  (role: "investor" | "issuer" | null, call: (input: unknown) => Promise<unknown>, rejections: string[], locale: Locale = "en") => async (input: unknown) => {
     signInAs(role);
+    state.cookies.push({ name: LANG_COOKIE, value: locale });
     state.rows.issuers?.forEach((row) => Object.assign(row, { wallet_address: "0xabc", solana_wallet_address: "So1" }));
     state.rows.offerings = [{ id: OFFERING_ID, issuer_id: ACCOUNT_ID, sync_status: "nao_onchain", rede: "none" }];
     const done = await outcome(() => call(input));
@@ -144,7 +151,7 @@ const single = (name: string, ok: unknown[], bad: unknown[], run: (input: unknow
     run: () => run(input),
   }));
 
-const offering = { baseCapReais: "1.000.000,00", targetMinReais: "500.000,00", additionalLotPct: "25", windowDays: "180", sharePriceReais: "10,00", category: "pmes", network: "sepolia" };
+const offering = { baseCapReais: "1,000,000.00", targetMinReais: "500,000.00", additionalLotPct: "25", windowDays: "180", sharePriceReais: "10.00", category: "pmes", network: "sepolia" };
 const evmWallet = "0x52908400098527886E0F7030069857D2E4169EE7";
 const solanaWallet = "FKefGFhUmgXBM1xCtSFBWpoNnp3wuPJs6Yddpsp67J2y";
 const blockHeight: Field = { ok: [1, 1_900_000_000], bad: ["1900000000", 0, -1, 1.5, NaN, Infinity, 2 ** 53] };
@@ -154,8 +161,20 @@ const deadline: Field = {
 };
 
 export const cases: ValidationCase[] = [
-  ...objectCases({ name: "investorFields", valid: investor, fields: investorSpec, run: parse(z.object(investorFields(e))) }),
-  ...objectCases({ name: "issuerFields", valid: issuer, fields: issuerSpec, run: parse(z.object(issuerFields(e))) }),
+  ...objectCases({ name: "investorFields", valid: investor, fields: investorSpec, run: parse(z.object(investorFields(e, "en"))) }),
+  ...objectCases({ name: "issuerFields", valid: issuer, fields: issuerSpec, run: parse(z.object(issuerFields(e, "en"))) }),
+  ...objectCases({
+    name: "investorFields (pt)",
+    valid: { ...investor, birthDate: "29/02/2000" },
+    fields: { birthDate: { ok: ["01/01/1900"], bad: ["", "31/02/2000", "29/02/2001", "01/13/2000", "2000-01-01", "1/1/2000", "31/12/1899", "01/01/9999"] } },
+    run: parse(z.object(investorFields(pt.serverErrors, "pt"))),
+  }),
+  ...objectCases({
+    name: "issuerFields (pt)",
+    valid: { ...issuer, annualRevenueReais: "1.000.000,00" },
+    fields: { annualRevenueReais: { ok: moneyOkPt, bad: moneyBadPt } },
+    run: parse(z.object(issuerFields(pt.serverErrors, "pt"))),
+  }),
   ...single("createAccount role", ["investor", "issuer"], ["", "admin", "Investor", 1], action(null, (role) => createAccount(role, role === "issuer" ? issuer : investor), [e.invalidRole])),
   ...objectCases({
     name: "updateProfile (issuer)",
@@ -180,8 +199,14 @@ export const cases: ValidationCase[] = [
     run: action("issuer", createOffering, [e.fixFields]),
   }),
   ...objectCases({
+    name: "createOffering (pt)",
+    valid: { ...offering, baseCapReais: "1.000.000,00", targetMinReais: "500.000,00", sharePriceReais: "10,00" },
+    fields: { baseCapReais: { ok: moneyOkPt, bad: moneyBadPt }, targetMinReais: { ok: moneyOkPt, bad: moneyBadPt }, sharePriceReais: { ok: moneyOkPt, bad: moneyBadPt } },
+    run: action("issuer", createOffering, [pt.serverErrors.fixFields], "pt"),
+  }),
+  ...objectCases({
     name: "reserveInvestment",
-    valid: { offeringId: OFFERING_ID, amountReais: "100,00" },
+    valid: { offeringId: OFFERING_ID, amountReais: "100.00" },
     fields: { offeringId: { ok: uuidOk, bad: uuidBad }, amountReais: { ok: moneyOk, bad: moneyBad } },
     run: action("investor", reserveInvestment, [e.fixFields]),
   }),

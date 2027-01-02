@@ -9,9 +9,12 @@ import { BannerUpload } from "./BannerUpload";
 import { CardPreview } from "./CardPreview";
 import { ReadField, SelectField, TextareaField, TextField } from "./FormField";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { centsToReais, convertMoneyText, reaisToCents } from "@/lib/money";
 import { LIMITS } from "@/lib/input-limits";
 import {
   isValidCEP,
+  birthDateToIso,
+  convertBirthDate,
   isValidBirthDate,
   isValidDocument,
   isValidPhone,
@@ -21,7 +24,8 @@ import {
   maskPhone,
   type PersonType,
 } from "@/lib/masks";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locale";
 
 const UFS = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
@@ -105,13 +109,13 @@ function toFormData(profile: LoadedProfile, personType: PersonType): FormData {
   };
 }
 
-function validate(data: FormData, personType: PersonType, dict: Dictionary): FormErrors {
+function validate(data: FormData, personType: PersonType, dict: Dictionary, locale: Locale): FormErrors {
   const errors: FormErrors = {};
   const t = dict.profile.registrationData.errors;
 
   if (personType === "pf") {
     if (!data.fullName.trim()) errors.fullName = t.required;
-    if (!isValidBirthDate(data.birthDate)) errors.birthDate = t.invalidDate;
+    if (!isValidBirthDate(data.birthDate, locale)) errors.birthDate = t.invalidDate;
   } else {
     if (!data.legalName.trim()) errors.legalName = t.required;
     if (!data.annualRevenueReais.trim()) errors.annualRevenueReais = t.required;
@@ -129,6 +133,8 @@ function validate(data: FormData, personType: PersonType, dict: Dictionary): For
 
 export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
   const dict = useDictionary();
+  const locale = useLocale();
+  const { formatBRL, formatDate } = useFormat();
   const personType = personTypeOf(profile.role);
 
   // CPF/CNPJ, date of birth and address are sensitive data (LGPD) —
@@ -141,6 +147,16 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
+  useLocaleChange((from, to) => {
+    setDraft((typed) => ({
+      ...typed,
+      birthDate: convertBirthDate(typed.birthDate, from, to),
+      annualRevenueReais: convertMoneyText(typed.annualRevenueReais, from, to),
+    }));
+    // Messages already shown are in the previous language.
+    setErrors({});
+    setServerError(null);
+  });
 
   // Mirrors LogoUpload/BannerUpload's state (via onUrlChange) only to
   // feed the "Card preview" (CardPreview) in real time — no new
@@ -154,6 +170,11 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
 
   const t = dict.profile.registrationData;
   const notProvided = t.notProvided;
+  const birthDateIso = birthDateToIso(draft.birthDate, locale);
+  // Noon, so the day is the same in every time zone.
+  const shownBirthDate = birthDateIso ? formatDate(`${birthDateIso}T12:00:00Z`) : notProvided;
+  const revenueCents = reaisToCents(draft.annualRevenueReais.trim(), locale);
+  const shownRevenue = revenueCents === null ? notProvided : formatBRL(Number(revenueCents) / 100);
   const documentLabel = personType === "pf" ? t.fields.documentCpf : t.fields.documentCnpj;
 
   function startEdit() {
@@ -176,7 +197,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
       const raw = event.target.value;
       let masked = raw;
       if (field === "document") masked = maskDocument(raw, personType);
-      else if (field === "birthDate") masked = maskBirthDate(raw);
+      else if (field === "birthDate") masked = maskBirthDate(raw, locale);
       else if (field === "phone") masked = maskPhone(raw);
       else if (field === "cep") masked = maskCEP(raw);
       setDraft((current) => ({ ...current, [field]: masked }));
@@ -185,7 +206,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const nextErrors = validate(draft, personType, dict);
+    const nextErrors = validate(draft, personType, dict, locale);
     setErrors(nextErrors);
     setServerError(null);
     if (Object.keys(nextErrors).length > 0) return;
@@ -292,12 +313,12 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
             )}
             <ReadField label={documentLabel} value={display(draft.document, notProvided)} mono />
             {personType === "pf" && (
-              <ReadField label={t.fields.birthDate} value={display(draft.birthDate, notProvided)} mono />
+              <ReadField label={t.fields.birthDate} value={shownBirthDate} mono />
             )}
             {personType === "pj" && (
               <ReadField
                 label={t.fields.grossAnnualRevenue}
-                value={draft.annualRevenueReais ? `R$ ${draft.annualRevenueReais}` : t.notProvided}
+                value={shownRevenue}
                 mono
               />
             )}
@@ -425,7 +446,7 @@ export function PersonalDataSection({ profile }: { profile: LoadedProfile }) {
                   onChange={handleFieldChange("annualRevenueReais")}
                   error={errors.annualRevenueReais}
                   inputMode="decimal"
-                  placeholder="5.000.000,00"
+                  placeholder={centsToReais(BigInt(500000000), locale)}
                 />
               )}
               <ReadField label={t.fields.email} value={profile.email} />

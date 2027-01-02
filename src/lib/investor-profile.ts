@@ -40,5 +40,5 @@ export function categorizeScore(score: number): InvestorCategory {
 export const DEFAULT_INVESTOR_PROFILE: InvestorProfileResult = {
   category: "arrojado",
   score: SCORE_MAX,
-  completedAt: "2026-07-19T00:00:00.000Z",
+  completedAt: "2026-07-19T12:00:00.000Z",
 };

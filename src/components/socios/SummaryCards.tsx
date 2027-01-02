@@ -1,19 +1,14 @@
-import { formatUnits } from "viem";
-import { formatBRL } from "@/lib/format";
 import type { TransactionsSummary } from "@/lib/partners/transactions";
 import { KpiCard } from "./PartnersDashboard";
 import { SOLANA_MBRL_DECIMALS } from "@/lib/solana/config";
-import { getDictionary } from "@/lib/i18n/server";
-
-function formatToken(valueWei: bigint, decimals: number, symbol: string): string {
-  return `${Number(formatUnits(valueWei, decimals)).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${symbol}`;
-}
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 // Aggregate summary above the single timeline — the same numbers that used to live in two separate
 // sections (on-chain summary + mock summary) now sit side by side, since the table below no
 // longer splits by origin.
 export async function SummaryCards({ summary }: { summary: TransactionsSummary }) {
   const dict = await getDictionary();
+  const { formatBRL, formatPercent, formatToken } = await getFormat();
   const t = dict.partners;
   const onChain = summary.onChain;
   const singleFeeBps =
@@ -35,7 +30,7 @@ export async function SummaryCards({ summary }: { summary: TransactionsSummary }
             <KpiCard label={t.realSummary.uniqueWallets} value={String(onChain.uniqueWallets)} note={t.origin.real} />
             <KpiCard
               label={t.realSummary.configuredRate}
-              value={singleFeeBps === 0 ? "0%" : singleFeeBps === null ? t.realSummary.variableFee : `${(singleFeeBps / 100).toFixed(2)}%`}
+              value={singleFeeBps === 0 ? "0%" : singleFeeBps === null ? t.realSummary.variableFee : formatPercent(singleFeeBps / 100)}
               note={singleFeeBps === 0 ? t.realSummary.zeroFeeNote : t.origin.real}
             />
             <KpiCard

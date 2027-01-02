@@ -13,7 +13,6 @@ import "server-only";
 import { PublicKey } from "@solana/web3.js";
 import { solanaConnection, normalizeOffering, smesProgram, type SolanaOffering } from "./program";
 import { SMES_SOLANA_PROGRAM_ID } from "./config";
-import { describeSolanaError, type SolanaErrorMessages } from "./errors";
 
 export type OfferingCreatedEvent = {
   oferta: string;
@@ -31,7 +30,8 @@ export type OfferingCreatedEvent = {
 
 export type PublicationTxRead =
   | { status: "not-found"; alreadyExpired: boolean }
-  | { status: "failed"; reason: string }
+  /** `error` is what describeSolanaError() takes. */
+  | { status: "failed"; error: { logs: string[]; err: unknown } }
   | { status: "ok"; events: OfferingCreatedEvent[]; blockTime: number | null };
 
 /** "Program data:" lines emitted by OUR program (the top of the invoke stack at the time of the log). */
@@ -59,7 +59,7 @@ export function programData(logs: string[]): string[] {
 
 const big = (v: { toString(): string }) => BigInt(v.toString());
 
-export async function readPublicationTx(signature: string, messages: SolanaErrorMessages): Promise<PublicationTxRead> {
+export async function readPublicationTx(signature: string): Promise<PublicationTxRead> {
   const connection = solanaConnection();
   const tx = await connection.getTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
 
@@ -73,7 +73,7 @@ export async function readPublicationTx(signature: string, messages: SolanaError
 
   const logs = tx.meta?.logMessages ?? [];
   if (tx.meta?.err) {
-    return { status: "failed", reason: describeSolanaError({ logs, err: tx.meta.err }, messages) };
+    return { status: "failed", error: { logs, err: tx.meta.err } };
   }
 
   const coder = smesProgram(connection).coder;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, Trash2, User } from "lucide-react";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024;
 
@@ -10,6 +10,7 @@ export function AvatarUpload() {
   const dict = useDictionary();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useLocaleChange(() => setError(null)); // a message in the other language
   const inputRef = useRef<HTMLInputElement>(null);
   const t = dict.profile.registrationData.avatar;
 

@@ -103,9 +103,9 @@ export function describeOnChainError(error: unknown, messages: EvmErrorMessages)
       return messages.rpcUnavailable;
     }
 
-    return safeErrorText(error.shortMessage ?? error.message);
+    return messages.unexpected(safeErrorText(error.shortMessage ?? error.message));
   }
 
-  if (error instanceof Error) return safeErrorText(error);
+  if (error instanceof Error) return messages.unexpected(safeErrorText(error));
   return messages.unknown;
 }

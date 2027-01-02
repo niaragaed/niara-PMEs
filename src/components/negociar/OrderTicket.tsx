@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { formatBRL } from "@/lib/format";
 import type { Offering } from "@/lib/mock/offerings";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
 import { localize } from "@/lib/i18n/locale";
+import { LIMITS } from "@/lib/input-limits";
+import { centsToReais, convertMoneyText, reaisToCents } from "@/lib/money";
 
 type OrderSide = "buy" | "sell";
 type Step = "form" | "review" | "confirmed";
@@ -22,15 +23,22 @@ const INITIAL_SIMULATED_BALANCE = 50_000;
 export function OrderTicket({ offering, onClose }: { offering: Offering; onClose: () => void }) {
   const dict = useDictionary();
   const locale = useLocale();
+  const { formatBRL } = useFormat();
   const t = dict.trade.orderTicket;
+  const suggestedPrice = centsToReais(BigInt(Math.round(offering.simulatedPrice * 100)), locale);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const [side, setSide] = useState<OrderSide>("buy");
   const [quantity, setQuantity] = useState("");
-  const [price, setPrice] = useState(String(offering.simulatedPrice));
+  const [price, setPrice] = useState(suggestedPrice);
   const [step, setStep] = useState<Step>("form");
   const [error, setError] = useState<string | null>(null);
   const [balance, setBalance] = useState(INITIAL_SIMULATED_BALANCE);
+
+  useLocaleChange((from, to) => {
+    setPrice((typed) => convertMoneyText(typed, from, to));
+    setError(null);
+  });
 
   useEffect(() => {
     closeButtonRef.current?.focus();
@@ -45,7 +53,8 @@ export function OrderTicket({ offering, onClose }: { offering: Offering; onClose
   }, [onClose]);
 
   const qtyNum = Number(quantity);
-  const priceNumber = Number(price);
+  const priceCents = reaisToCents(price.trim(), locale);
+  const priceNumber = Number(priceCents ?? 0) / 100;
   const total = Math.round(qtyNum * priceNumber * 100) / 100;
   const fee = Math.round(total * ESTIMATED_FEE * 100) / 100;
 
@@ -56,11 +65,11 @@ export function OrderTicket({ offering, onClose }: { offering: Offering; onClose
 
   function handleReview(event: FormEvent) {
     event.preventDefault();
-    if (!quantity.trim() || !Number.isFinite(qtyNum) || qtyNum <= 0) {
+    if (!quantity.trim() || !Number.isInteger(qtyNum) || qtyNum <= 0) {
       setError(t.errors.invalidQuantity);
       return;
     }
-    if (!price.trim() || !Number.isFinite(priceNumber) || priceNumber <= 0) {
+    if (priceNumber <= 0) {
       setError(t.errors.invalidPrice);
       return;
     }
@@ -75,7 +84,7 @@ export function OrderTicket({ offering, onClose }: { offering: Offering; onClose
 
   function handleNewOrder() {
     setQuantity("");
-    setPrice(String(offering.simulatedPrice));
+    setPrice(suggestedPrice);
     setError(null);
     setStep("form");
   }
@@ -102,7 +111,7 @@ export function OrderTicket({ offering, onClose }: { offering: Offering; onClose
       <p className="mt-3 rounded-md bg-salmon-100 px-3 py-2 text-xs text-on-salmon-muted">{t.demoBanner}</p>
 
       {step === "form" && (
-        <form onSubmit={handleReview} className="mt-4 flex flex-col gap-4">
+        <form onSubmit={handleReview} noValidate className="mt-4 flex flex-col gap-4">
           <div role="group" aria-label={t.sideGroupLabel} className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -152,9 +161,9 @@ export function OrderTicket({ offering, onClose }: { offering: Offering; onClose
             </label>
             <input
               id="ticket-price"
-              type="number"
-              min="0"
-              step="any"
+              type="text"
+              inputMode="decimal"
+              maxLength={LIMITS.money}
               value={price}
               onChange={(event) => setPrice(event.target.value)}
               className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-salmon"

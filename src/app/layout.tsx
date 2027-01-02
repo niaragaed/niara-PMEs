@@ -4,6 +4,7 @@ import { Space_Grotesk, Inter } from "next/font/google";
 import { cookieToInitialState } from "wagmi";
 import { Header } from "@/components/nav/Header";
 import { Footer } from "@/components/nav/Footer";
+import { LanguageSync } from "@/components/nav/LanguageSync";
 import { LenisProvider } from "@/components/scroll/LenisProvider";
 import { config } from "@/lib/web3/config";
 import { Providers } from "./providers";
@@ -67,6 +68,7 @@ export default async function RootLayout({
           {dict.common.skipToContent}
         </a>
         <I18nProvider locale={locale}>
+          <LanguageSync />
           <Providers initialState={initialState}>
             <LenisProvider>
               <Header />

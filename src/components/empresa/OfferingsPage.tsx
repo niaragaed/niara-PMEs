@@ -6,12 +6,12 @@ import { SelectField, TextField } from "@/components/perfil/FormField";
 import { SyncStatusBadge } from "@/components/empresa/publicar/SyncStatusBadge";
 import { NetworkBadge } from "@/components/solana/NetworkBadge";
 import { solanaExplorerAccountLink } from "@/lib/solana/config";
-import { formatBRL } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { TokenCategory } from "@/lib/mock/assets";
 import { LIMITS } from "@/lib/input-limits";
-import { MONEY_FORMAT, reaisToCents } from "@/lib/money";
-import { useDictionary } from "@/lib/i18n/client";
+import { centsToReais, convertMoneyText, reaisToCents } from "@/lib/money";
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locale";
 
 export type OfferingRow = {
   id: string;
@@ -64,8 +64,6 @@ const EMPTY_FORM: FormState = {
 
 const NETWORKS: OfferingRow["rede"][] = ["sepolia", "solana-devnet"];
 
-const quotasFormatter = new Intl.NumberFormat("pt-BR");
-
 // Live preview of the number of shares — null while either of the two
 // values is empty/invalid/zero (never divides by zero). The
 // non-divisibility notice only shows up when both values are filled in
@@ -74,10 +72,11 @@ const quotasFormatter = new Intl.NumberFormat("pt-BR");
 function computeQuotasPreview(
   baseCapReais: string,
   sharePriceReais: string,
+  locale: Locale,
 ): { quotas: bigint; exact: boolean } | null {
   if (!baseCapReais.trim() || !sharePriceReais.trim()) return null;
-  const baseCapCents = reaisToCents(baseCapReais);
-  const sharePriceCents = reaisToCents(sharePriceReais);
+  const baseCapCents = reaisToCents(baseCapReais.trim(), locale);
+  const sharePriceCents = reaisToCents(sharePriceReais.trim(), locale);
   if (baseCapCents === null || sharePriceCents === null || sharePriceCents <= BigInt(0)) return null;
   return { quotas: baseCapCents / sharePriceCents, exact: baseCapCents % sharePriceCents === BigInt(0) };
 }
@@ -89,18 +88,13 @@ function explorerAddress(network: OfferingRow["rede"], address: string) {
   return `https://sepolia.etherscan.io/address/${address}`;
 }
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
-
-function validate(data: FormState, dict: Dictionary): FormErrors {
+function validate(data: FormState, dict: Dictionary, locale: Locale): FormErrors {
   const errors: FormErrors = {};
   const t = dict.companyOfferings.errors;
+  const isAmount = (text: string) => reaisToCents(text.trim(), locale) !== null;
 
-  if (!MONEY_FORMAT.test(data.baseCapReais.trim())) errors.baseCapReais = t.invalidValue;
-  if (!MONEY_FORMAT.test(data.targetMinReais.trim())) errors.targetMinReais = t.invalidValue;
+  if (!isAmount(data.baseCapReais)) errors.baseCapReais = t.invalidValue;
+  if (!isAmount(data.targetMinReais)) errors.targetMinReais = t.invalidValue;
 
   const pct = Number(data.additionalLotPct);
   if (!data.additionalLotPct.trim() || !Number.isInteger(pct) || pct < 0 || pct > 25) errors.additionalLotPct = t.invalidLot;
@@ -108,10 +102,10 @@ function validate(data: FormState, dict: Dictionary): FormErrors {
   const days = Number(data.windowDays);
   if (!Number.isInteger(days) || days < 1 || days > 180) errors.windowDays = t.invalidDeadline;
 
-  if (!MONEY_FORMAT.test(data.sharePriceReais.trim())) {
+  if (!isAmount(data.sharePriceReais)) {
     errors.sharePriceReais = t.invalidValuePerShare;
   } else {
-    const preview = computeQuotasPreview(data.baseCapReais, data.sharePriceReais);
+    const preview = computeQuotasPreview(data.baseCapReais, data.sharePriceReais, locale);
     if (preview && !preview.exact) errors.sharePriceReais = t.valuePerShareDoesNotDivide;
   }
 
@@ -123,6 +117,8 @@ function validate(data: FormState, dict: Dictionary): FormErrors {
 
 export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
   const dict = useDictionary();
+  const locale = useLocale();
+  const { formatBRL, formatDate, formatNumber } = useFormat();
   const t = dict.companyOfferings;
   const [draft, setDraft] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -130,8 +126,20 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
   const [closingId, setClosingId] = useState<string | null>(null);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  useLocaleChange((from, to) => {
+    setDraft((typed) => ({
+      ...typed,
+      baseCapReais: convertMoneyText(typed.baseCapReais, from, to),
+      targetMinReais: convertMoneyText(typed.targetMinReais, from, to),
+      sharePriceReais: convertMoneyText(typed.sharePriceReais, from, to),
+    }));
+    // Messages already shown are in the previous language.
+    setErrors({});
+    setCreateState(null);
+    setCloseError(null);
+  });
 
-  const quotasPreview = computeQuotasPreview(draft.baseCapReais, draft.sharePriceReais);
+  const quotasPreview = computeQuotasPreview(draft.baseCapReais, draft.sharePriceReais, locale);
 
   function handleFieldChange(field: keyof FormState) {
     return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -142,7 +150,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const nextErrors = validate(draft, dict);
+    const nextErrors = validate(draft, dict, locale);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -245,7 +253,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
                       <dd className="mt-0.5 text-sm text-on-military">
                         {offering.share_price_cents === null
                           ? t.card.notProvided
-                          : quotasFormatter.format(offering.base_cap_cents / offering.share_price_cents)}
+                          : formatNumber(offering.base_cap_cents / offering.share_price_cents)}
                       </dd>
                     </div>
                     <div>
@@ -403,7 +411,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
                 onChange={handleFieldChange("baseCapReais")}
                 error={errors.baseCapReais}
                 inputMode="decimal"
-                placeholder="5.000.000,00"
+                placeholder={centsToReais(BigInt(500000000), locale)}
               />
               <TextField
                 id="offering-min-target"
@@ -413,7 +421,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
                 onChange={handleFieldChange("targetMinReais")}
                 error={errors.targetMinReais}
                 inputMode="decimal"
-                placeholder="1.000.000,00"
+                placeholder={centsToReais(BigInt(100000000), locale)}
               />
               <TextField
                 id="offering-lot"
@@ -443,7 +451,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
                 onChange={handleFieldChange("sharePriceReais")}
                 error={errors.sharePriceReais}
                 inputMode="decimal"
-                placeholder="100,00"
+                placeholder={centsToReais(BigInt(10000), locale)}
               />
               <SelectField
                 id="offering-category"
@@ -478,7 +486,7 @@ export function OfferingsPage({ offerings }: { offerings: OfferingRow[] }) {
             {quotasPreview && (
               <p className="text-xs text-on-military-muted">
                 {quotasPreview.exact
-                  ? t.sharesPreview(quotasFormatter.format(quotasPreview.quotas))
+                  ? t.sharesPreview(formatNumber(quotasPreview.quotas))
                   : t.errors.valuePerShareDoesNotDivide}
               </p>
             )}

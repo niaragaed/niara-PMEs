@@ -9,7 +9,7 @@ import { utils } from "@anchor-lang/core";
 import { ConnectPhantom } from "@/components/solana/ConnectPhantom";
 import { phantomProvider, useSolanaWallet } from "@/lib/solana/phantom";
 import { prepareSolanaLink, saveSolanaWallet, unlinkSolanaWallet } from "@/app/perfil/solana-actions";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 import { describeSolanaError } from "@/lib/solana/errors";
 
 function truncate(address: string) {
@@ -22,6 +22,7 @@ export function SolanaWalletSection({ solanaWalletAddress }: { solanaWalletAddre
   const wallet = useSolanaWallet();
   const [linked, setLinked] = useState(solanaWalletAddress);
   const [error, setError] = useState<string | null>(null);
+  useLocaleChange(() => setError(null)); // a message in the other language
   const [done, setDone] = useState<"linked" | "unlinked" | null>(null);
   const [isPending, startTransition] = useTransition();
 

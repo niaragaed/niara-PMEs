@@ -40,7 +40,7 @@ const file = () => {
 const attempt = { offeringId: OFFERING_ID, deadlineUnixSeconds: Math.floor(Date.now() / 1000) + 86_400 };
 const evmAttempt = { ...attempt, txHash: `0x${"ab".repeat(32)}` };
 const solanaAttempt = { ...attempt, signature: "5".repeat(88), lastValidBlockHeight: 1 };
-const newOffering = { baseCapReais: "100,00", targetMinReais: "50,00", additionalLotPct: 0, windowDays: 30, sharePriceReais: "10,00", category: "pmes", network: "sepolia" };
+const newOffering = { baseCapReais: "100.00", targetMinReais: "50.00", additionalLotPct: 0, windowDays: 30, sharePriceReais: "10.00", category: "pmes", network: "sepolia" };
 
 type Outcome = Awaited<ReturnType<typeof outcome>>;
 /** What each action answers a caller with no session, given an otherwise valid input. */
@@ -55,7 +55,7 @@ const protectedActions: Record<string, { args: unknown[]; noSession: Outcome; ro
   registerAttemptSolana: { args: [solanaAttempt], noSession: error(e.issuersOnly.publish), role: "issuer" },
   confirmPublicationSolana: { args: [OFFERING_ID], noSession: error(e.issuersOnly.confirm), role: "issuer" },
   verifyConsistencySolana: { args: [OFFERING_ID], noSession: error(e.issuersOnly.verify), role: "issuer" },
-  reserveInvestment: { args: [{ offeringId: OFFERING_ID, amountReais: "100,00" }], noSession: error(e.investorsOnly.reserve), role: "investor" },
+  reserveInvestment: { args: [{ offeringId: OFFERING_ID, amountReais: "100.00" }], noSession: error(e.investorsOnly.reserve), role: "investor" },
   confirmInvestment: { args: [OFFERING_ID], noSession: error(e.investorsOnly.confirmPayment), role: "investor" },
   submitKyc: { args: [], noSession: error(e.investorsOnly.kyc), role: "investor" },
   loadProfile: { args: [], noSession: SIGN_IN },
@@ -143,7 +143,7 @@ test("the public actions give a caller with no session nothing private", async (
   assert.deepEqual(state.setCookies, []);
   locale.set("locale", "pt");
   await actions.switchLocale(locale);
-  assert.deepEqual(state.setCookies.map(({ name, value }) => [name, value]), [["niara_locale", "pt"]]);
+  assert.deepEqual(state.setCookies.map(({ name, value }) => [name, value]), [["niara_ui_lang", "pt"], ["niara_locale", ""]]);
   assert.equal(state.calls.length, 0);
 
   // Reads active offerings only, through its column allowlist, without asking for a session.

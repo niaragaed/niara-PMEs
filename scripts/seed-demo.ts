@@ -62,7 +62,7 @@ const DEMO_ISSUER_EMAIL = "demo.empresa@niara-pmes.com";
 const DEMO_INVESTOR_EMAIL = "demo.investidor@niara-pmes.com";
 
 function centsOrThrow(reais: string, label: string): bigint {
-  const cents = reaisToCents(reais);
+  const cents = reaisToCents(reais, "pt");
   if (cents === null) throw new Error(`seed-demo: invalid value for ${label}: ${reais}`);
   return cents;
 }

@@ -40,15 +40,15 @@ export const LIMITS = {
   cep: 12,
   /** A formatted CNPJ has 18, a CPF 14. The rest is room for spaces in a pasted value. */
   taxId: 24,
-  /** DD/MM/YYYY. */
+  /** DD/MM/YYYY in Portuguese, YYYY-MM-DD in English. */
   birthDate: 10,
 
-  /** "9.999.999.999,99". Over 100x the R$40M cap, and 16 digits in cents always fit a bigint. */
+  /** "9.999.999.999,99", or "9,999,999,999.99" in English. Over 100x the R$40M cap, and 16 digits in cents always fit a bigint. */
   money: 16,
   /** A percentage or a number of days: at most 3 digits, with room for spaces and "25.0". */
   wholeNumber: 10,
 
-  /** The message a Solana wallet signs to be linked: about 260, plus the site's domain. */
+  /** The message a Solana wallet signs to be linked: about 260 in both languages, plus the site's domain. */
   solanaLinkMessage: 400,
 } as const;
 

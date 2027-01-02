@@ -33,7 +33,7 @@ import {
   verifyConsistencySolana,
 } from "@/app/empresa/ofertas/solana-actions";
 import type { ConfirmPublicationState, CheckConsistencyState } from "@/app/empresa/ofertas/onchain-actions";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 type Props = {
   offeringId: string;
@@ -69,10 +69,6 @@ const ACCOUNT_SIZES = [410, 82, 165];
 const FEE_LAMPORTS = 10_000;
 const LAMPORTS_PER_SOL = 1_000_000_000;
 
-function sol(lamports: number) {
-  return (lamports / LAMPORTS_PER_SOL).toLocaleString("pt-BR", { maximumFractionDigits: 6 });
-}
-
 function truncate(address: string) {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
@@ -93,6 +89,8 @@ export function PublishSolanaPage({
   onchainLastError,
 }: Props) {
   const dict = useDictionary();
+  const { formatNumber } = useFormat();
+  const sol = (lamports: number) => formatNumber(lamports / LAMPORTS_PER_SOL, 6);
   const t = dict.companyOfferings.publishOnChain;
   const ts = dict.solana.publish;
   const tg = ts.gates;

@@ -3,19 +3,13 @@
 import { useState } from "react";
 import { IndicatorHelp } from "./IndicatorHelp";
 import type { FundamentalIndicatorValues } from "@/lib/mock/offerings";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 const GROUPS = ["valuation", "efficiency", "profitability", "dividends", "debt", "growth"] as const;
 
-const numberFormatter = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function formatIndicator(value: number, unit: "number" | "percent"): string {
-  const formatted = numberFormatter.format(value);
-  return unit === "percent" ? `${formatted}%` : formatted;
-}
-
 export function FundamentalIndicators({ indicators }: { indicators: FundamentalIndicatorValues }) {
   const dict = useDictionary();
+  const { formatDecimal, formatPercent } = useFormat();
   const t = dict.trade.offering.indicators;
   // Only one explanation popover open at a time, across all groups/cards.
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -52,7 +46,7 @@ export function FundamentalIndicators({ indicators }: { indicators: FundamentalI
                         />
                       </div>
                       <p className="mt-1 text-sm font-semibold text-ink">
-                        {formatIndicator(values[itemKey], item.unit)}
+                        {item.unit === "percent" ? formatPercent(values[itemKey]) : formatDecimal(values[itemKey])}
                       </p>
                     </div>
                   );

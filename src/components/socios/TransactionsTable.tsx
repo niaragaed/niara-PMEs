@@ -1,25 +1,14 @@
 import { ExternalLink } from "lucide-react";
 import type { Transaction } from "@/lib/partners/transactions";
 import { OriginBadge } from "./PartnersDashboard";
-import { getDictionary } from "@/lib/i18n/server";
-
-// Explicit time zone: the server (Vercel) runs in UTC; without it the time would show 3h ahead.
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
-});
-
-function formatEpoch(timestamp: number): string {
-  if (!timestamp) return "—";
-  return dateFormatter.format(new Date(timestamp * 1000));
-}
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 // A single timeline with ALL the activity on the site (real on-chain + off-chain/Supabase), an
 // explicit user request: one table only, not split into sections — each row carries its
 // own OriginBadge for anyone who wants to know where it came from, but there's one list/ordering.
 export async function TransactionsTable({ transactions }: { transactions: Transaction[] }) {
   const dict = await getDictionary();
+  const { formatDateTime } = await getFormat();
   const t = dict.partners.transactions;
 
   return (
@@ -61,7 +50,7 @@ export async function TransactionsTable({ transactions }: { transactions: Transa
                   </td>
                   <td className="px-4 py-3 text-on-military-muted">{mov.actor ?? "—"}</td>
                   <td className="px-4 py-3 text-on-military">{mov.value ?? "—"}</td>
-                  <td className="px-4 py-3 text-on-military-muted">{formatEpoch(mov.timestamp)}</td>
+                  <td className="px-4 py-3 text-on-military-muted">{mov.timestamp ? formatDateTime(mov.timestamp * 1000) : "—"}</td>
                   <td className="px-4 py-3">
                     {mov.link ? (
                       <a

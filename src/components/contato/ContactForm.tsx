@@ -4,7 +4,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { SelectField, TextField, TextareaField } from "@/components/perfil/FormField";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { isValidEmail } from "@/lib/masks";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 
 const CONTACT_EMAIL = "niaragaed@gmail.com";
 
@@ -34,6 +34,7 @@ export function ContactForm() {
   // it's never persisted nor sent to a server.
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
+  useLocaleChange(() => setErrors({})); // a message in the other language
   const t = dict.contact.form;
 
   function handleChange(field: "name" | "email" | "message") {

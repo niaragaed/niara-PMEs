@@ -1,13 +1,12 @@
 // Translates Solana errors into readable messages — the equivalent of src/lib/web3/errors.ts.
 //
-// The program's errors are mapped by name in the dictionary (chainErrors.solana.custom); a new
-// rule in the program that isn't mapped yet falls back to the message in the IDL itself (the
-// Portuguese text of error.rs), so it never shows up as a raw code. Imports nothing from React:
+// The program's errors are mapped by name in the dictionary (chainErrors.solana.custom), in both
+// languages; tests/language-texts.test.ts fails if the IDL has one that isn't. Imports nothing from React:
 // used on the client (the Solana hooks) and on the server (publication check).
 import idlJson from "./idl/niara_pmes_solana.json";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
-type IdlError = { code: number; name: string; msg?: string };
+type IdlError = { code: number; name: string };
 const PROGRAM_ERRORS: IdlError[] = (idlJson as { errors?: IdlError[] }).errors ?? [];
 
 export type SolanaErrorMessages = Dictionary["chainErrors"]["solana"];
@@ -22,8 +21,7 @@ export class SolanaClientError extends Error {
 
 function byName(name: string, messages: SolanaErrorMessages): string | null {
   const custom: Record<string, string> = messages.custom;
-  if (custom[name]) return custom[name];
-  return PROGRAM_ERRORS.find((e) => e.name === name)?.msg ?? null;
+  return custom[name] ?? null;
 }
 
 function byCode(code: number, messages: SolanaErrorMessages): string | null {
@@ -93,5 +91,5 @@ export function describeSolanaError(error: unknown, messages: SolanaErrorMessage
   if (/failed to fetch|network|timeout|429/i.test(everything)) {
     return messages.networkUnavailable;
   }
-  return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+  return messages.unexpected(text.length > 300 ? `${text.slice(0, 300)}…` : text);
 }

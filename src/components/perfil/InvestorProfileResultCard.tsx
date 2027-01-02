@@ -3,19 +3,16 @@
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { useProfile } from "./ProfileContext";
 import { SCORE_MAX, SCORE_MIN } from "@/lib/investor-profile";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 export function InvestorProfileResultCard({ onRetake }: { onRetake: () => void }) {
   const dict = useDictionary();
+  const { formatDate } = useFormat();
   const { investorProfile } = useProfile();
   const t = dict.profile.investor;
   const details = t.categoryDetails[investorProfile.category];
   const percent = ((investorProfile.score - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)) * 100;
-  const date = new Date(investorProfile.completedAt).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const date = formatDate(investorProfile.completedAt);
 
   return (
     <div className="rounded-lg border border-panel-border bg-panel p-6">

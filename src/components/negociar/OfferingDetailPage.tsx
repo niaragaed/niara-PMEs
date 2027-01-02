@@ -12,9 +12,8 @@ import { OfferingBanner } from "./OfferingBanner";
 import { OrderTicket } from "./OrderTicket";
 import { SectionGlow } from "@/components/ui/SectionGlow";
 import { CATEGORY_META } from "@/lib/categories";
-import { formatBRL } from "@/lib/format";
 import type { Offering } from "@/lib/mock/offerings";
-import { useDictionary, useLocale } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale } from "@/lib/i18n/client";
 import { localize } from "@/lib/i18n/locale";
 
 export function OfferingDetailPage({
@@ -31,6 +30,7 @@ export function OfferingDetailPage({
   isPartner?: boolean;
 }) {
   const dict = useDictionary();
+  const { formatBRL, formatNumber } = useFormat();
   const locale = useLocale();
   const [ticketOpen, setTicketOpen] = useState(false);
   const t = dict.trade.offering;
@@ -175,7 +175,7 @@ export function OfferingDetailPage({
                   <div>
                     <dt className="text-xs text-ink-muted">{t.terms.quantityTokens}</dt>
                     <dd className="mt-0.5 text-sm text-ink">
-                      {offering.terms.quantityTokens.toLocaleString("pt-BR")}
+                      {formatNumber(offering.terms.quantityTokens)}
                     </dd>
                   </div>
                   <div>

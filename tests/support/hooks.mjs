@@ -10,6 +10,7 @@ const STUBBED = new Set([
   "next/headers",
   "next/cache",
   "next/navigation",
+  "next/font/google",
   "@supabase/ssr",
   "@supabase/supabase-js",
 ]);
@@ -18,7 +19,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     // Only for this repository's own code: packages, and the stubs themselves, get the real modules.
     const from = context.parentURL ?? "";
-    if (STUBBED.has(specifier) && !from.includes("/node_modules/") && from !== stubs) {
+    if ((STUBBED.has(specifier) || specifier.endsWith(".css")) && !from.includes("/node_modules/") && from !== stubs) {
       return { url: stubs, format: "module", shortCircuit: true };
     }
     return nextResolve(specifier, context);

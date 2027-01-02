@@ -43,8 +43,8 @@ import {
   useMintMockBrl,
   useRedeemShares,
 } from "@/lib/web3/hooks/useOnChainActions";
-import { formatDeadline, formatToken } from "@/lib/web3/format";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
+import { convertMoneyText, reaisToCents } from "@/lib/money";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -72,16 +72,19 @@ function FaucetCard({
   onMinted: () => void;
 }) {
   const dict = useDictionary();
+  const { formatToken } = useFormat();
   const t = dict.investOnChain.faucet;
+  const locale = useLocale();
   const [quantity, setQuantity] = useState("100");
+  useLocaleChange((from, to) => setQuantity((typed) => convertMoneyText(typed, from, to)));
   const { status, errorMessage, mint } = useMintMockBrl(addresses);
 
   const isBusy = status === "signing" || status === "confirming";
 
   async function handleMint() {
-    const parsed = Number(quantity.replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed <= 0) return;
-    await mint(BigInt(Math.round(parsed)) * BigInt(10) ** BigInt(mockBrlDecimals));
+    const cents = reaisToCents(quantity.trim(), locale);
+    if (cents === null || cents <= BigInt(0)) return;
+    await mint((cents * BigInt(10) ** BigInt(mockBrlDecimals)) / BigInt(100));
     onMinted();
   }
 
@@ -150,6 +153,7 @@ export function RealOnChainInvestPanel({
   isIssuer?: boolean;
 }) {
   const dict = useDictionary();
+  const { formatDeadline, formatDecimal, formatToken } = useFormat();
   const t = dict.investOnChain;
   const connection = useConnection();
   const isOnSepolia = connection.chainId === sepolia.id;
@@ -315,7 +319,7 @@ export function RealOnChainInvestPanel({
               <dd className="mt-0.5 text-sm text-on-military">
                 {terms.feeBps === BigInt(0)
                   ? t.terms.feeWithoutFee
-                  : t.terms.feeWithFee((Number(terms.feeBps) / 100).toFixed(2))}
+                  : t.terms.feeWithFee(formatDecimal(Number(terms.feeBps) / 100))}
               </dd>
             </div>
           </dl>

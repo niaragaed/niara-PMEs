@@ -6,18 +6,13 @@ import { AlertTriangle, BadgeCheck, Building2, X } from "lucide-react";
 import { reserveInvestment, type PublicOffering, type ReserveInvestmentState } from "@/app/investir/actions";
 import { TextField } from "@/components/perfil/FormField";
 import { SectionGlow } from "@/components/ui/SectionGlow";
-import { formatBRL } from "@/lib/format";
 import { LIMITS } from "@/lib/input-limits";
-import { useDictionary } from "@/lib/i18n/client";
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
+import { useDictionary, useFormat, useLocale, useLocaleChange } from "@/lib/i18n/client";
+import { centsToReais, convertMoneyText } from "@/lib/money";
 
 function ReserveTicket({ offeringId, onClose }: { offeringId: string; onClose: () => void }) {
   const dict = useDictionary();
+  const locale = useLocale();
   const t = dict.invest.form;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -25,6 +20,12 @@ function ReserveTicket({ offeringId, onClose }: { offeringId: string; onClose: (
   const [errorValue, setErrorValue] = useState<string | undefined>(undefined);
   const [result, setResult] = useState<ReserveInvestmentState | null>(null);
   const [isPending, setIsPending] = useState(false);
+  useLocaleChange((from, to) => {
+    setAmountReais((typed) => convertMoneyText(typed, from, to));
+    // Messages already shown are in the previous language.
+    setErrorValue(undefined);
+    setResult(null);
+  });
 
   useEffect(() => {
     closeButtonRef.current?.focus();
@@ -79,7 +80,7 @@ function ReserveTicket({ offeringId, onClose }: { offeringId: string; onClose: (
           onChange={handleValueChange}
           error={errorValue}
           inputMode="decimal"
-          placeholder="1.000,00"
+          placeholder={centsToReais(BigInt(100000), locale)}
         />
 
         {result?.status === "error" && (
@@ -107,6 +108,7 @@ function ReserveTicket({ offeringId, onClose }: { offeringId: string; onClose: (
 
 export function OfferingDetailPage({ offering, isOwner }: { offering: PublicOffering; isOwner: boolean }) {
   const dict = useDictionary();
+  const { formatBRL, formatDate, formatNumber } = useFormat();
   const t = dict.invest;
   const [ticketOpen, setTicketOpen] = useState(false);
   const showTicket = ticketOpen && !isOwner;
@@ -257,7 +259,7 @@ export function OfferingDetailPage({ offering, isOwner }: { offering: PublicOffe
                 <div>
                   <dt className="text-xs text-on-military-muted">{t.detail.terms.shareCount}</dt>
                   <dd className="mt-0.5 text-sm text-on-military">
-                    {shareCount === null ? t.detail.terms.notProvided : shareCount.toLocaleString("pt-BR")}
+                    {shareCount === null ? t.detail.terms.notProvided : formatNumber(shareCount)}
                   </dd>
                 </div>
                 <div>

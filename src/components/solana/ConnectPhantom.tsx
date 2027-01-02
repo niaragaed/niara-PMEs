@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Loader2, LogOut, Wallet } from "lucide-react";
 import { useSolanaWallet } from "@/lib/solana/phantom";
 import { solanaConnection } from "@/lib/solana/program";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat, useLocaleChange } from "@/lib/i18n/client";
 import { describeSolanaError } from "@/lib/solana/errors";
 
 function truncate(address: string) {
@@ -17,10 +17,12 @@ function truncate(address: string) {
 
 export function ConnectPhantom({ showSolBalance = true }: { showSolBalance?: boolean }) {
   const dict = useDictionary();
+  const { formatNumber } = useFormat();
   const t = dict.solana.wallet;
   const wallet = useSolanaWallet();
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useLocaleChange(() => setError(null)); // a message in the other language
   const [copied, setCopied] = useState(false);
   const [solBalance, setBalanceSol] = useState<number | null>(null);
 
@@ -109,7 +111,7 @@ export function ConnectPhantom({ showSolBalance = true }: { showSolBalance?: boo
         </div>
         {showSolBalance && (
           <p className="text-xs text-on-military-muted">
-            {t.solBalance(solBalance === null ? "—" : solBalance.toLocaleString("pt-BR", { maximumFractionDigits: 4 }))}
+            {t.solBalance(solBalance === null ? "—" : formatNumber(solBalance, 4))}
             {solBalance !== null && solBalance < 0.01 && (
               <>
                 {" "}

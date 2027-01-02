@@ -6,7 +6,7 @@ import { useConnection } from "wagmi";
 import { saveWallet, unlinkWallet } from "@/app/perfil/actions";
 import { ConnectWallet } from "@/components/web3/ConnectWallet";
 import { ConnectionPanel } from "@/components/web3/ConnectionPanel";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 
 function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -20,6 +20,7 @@ export function WalletSection({ walletAddress }: { walletAddress: string | null 
   const connection = useConnection();
   const [linked, setLinked] = useState(walletAddress);
   const [serverError, setServerError] = useState<string | null>(null);
+  useLocaleChange(() => setServerError(null)); // a message in the other language
   const [justDid, setJustDid] = useState<"linked" | "unlinked" | null>(null);
   const [isPending, startTransition] = useTransition();
 

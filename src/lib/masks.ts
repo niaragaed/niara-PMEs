@@ -2,6 +2,7 @@
 // about format/length (e.g. a CPF with 11 digits) — it doesn't check the check
 // digits, since that's enough for a demo screen with no real
 // backend.
+import type { Locale } from "@/lib/i18n/locale";
 import { LIMITS } from "@/lib/input-limits";
 
 export function onlyDigits(value: string): string {
@@ -59,8 +60,13 @@ export function maskPhone(value: string): string {
     .replace(/(\d{5})(\d{1,4})$/, "$1-$2");
 }
 
-export function maskBirthDate(value: string): string {
+// Typed dates follow the language: DD/MM/YYYY in Portuguese and YYYY-MM-DD in English. Not
+// MM/DD/YYYY: 03/04 would be a valid date in both, and the wrong one could be stored.
+export function maskBirthDate(value: string, locale: Locale): string {
   const digits = onlyDigits(value).slice(0, 8);
+  if (locale === "en") {
+    return digits.replace(/^(\d{4})(\d)/, "$1-$2").replace(/^(\d{4}-\d{2})(\d)/, "$1-$2");
+  }
   return digits
     .replace(/(\d{2})(\d)/, "$1/$2")
     .replace(/(\d{2})(\d{1,4})$/, "$1/$2");
@@ -87,12 +93,27 @@ export function isValidPhone(value: string): boolean {
   return length === 10 || length === 11;
 }
 
-export function isValidBirthDate(value: string): boolean {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (!match) return false;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+/** What was typed as YYYY-MM-DD (the database's format), or null if it isn't in the language's format. */
+export function birthDateToIso(value: string, locale: Locale): string | null {
+  if (locale === "en") return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  return /^\d{2}\/\d{2}\/\d{4}$/.test(value) ? value.split("/").reverse().join("-") : null;
+}
+
+/** The database's YYYY-MM-DD as the form of that language shows it. */
+export function isoToBirthDate(iso: string, locale: Locale): string {
+  return locale === "en" ? iso : iso.split("-").reverse().join("/");
+}
+
+/** A date already typed, when the person switches the language. Half a date can't be converted and is cleared. */
+export function convertBirthDate(value: string, from: Locale, to: Locale): string {
+  const iso = birthDateToIso(value, from);
+  return iso === null ? "" : isoToBirthDate(iso, to);
+}
+
+export function isValidBirthDate(value: string, locale: Locale): boolean {
+  const iso = birthDateToIso(value, locale);
+  if (iso === null) return false;
+  const [year, month, day] = iso.split("-").map(Number);
   if (month < 1 || month > 12) return false;
   const daysInMonth = new Date(year, month, 0).getDate();
   if (day < 1 || day > daysInMonth) return false;

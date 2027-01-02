@@ -25,7 +25,7 @@ export const pt = {
       "Plataforma para pequenas e médias empresas estruturarem captação e dividirem capital via tokenização.",
   },
   styleguide: {
-    title: "Design system",
+    title: "Sistema de design",
     subtitle: "Referência viva dos tokens definidos em @theme (src/app/globals.css).",
     colorsBase: "Cores base",
     militaryGreen: "Verde-sálvia (primária)",
@@ -34,14 +34,14 @@ export const pt = {
     typography: "Tipografia",
     radiiAndShadows: "Raios e sombras",
     buttons: "Botões",
-    cards: "Cards",
+    cards: "Cartões",
     alternatingBackgrounds: "Fundos alternados de seção",
     typographySample:
       "Space Grotesk é usada em títulos (h1–h6); Inter é usada no corpo do texto, como este parágrafo.",
     primaryButton: "Botão primário",
     secondaryButton: "Botão secundário",
     disabledButton: "Botão desabilitado",
-    cardTitle: "Card padrão",
+    cardTitle: "Cartão padrão",
     cardText: "Superfície bg-surface sobre bg-surface-alt, borda sutil e sombra suave.",
     sageBackground: "Fundo sálvia (military-100) — título em ink",
     peachBackground: "Fundo pêssego (salmon-100) — título em ink, subtítulo em ink-peach",
@@ -382,14 +382,14 @@ export const pt = {
       companyLogo: {
         title: "Logo da empresa",
         subtitle:
-          "A logo é pública — aparece na página da oferta e nos cards de vitrine. Diferente da foto de perfil acima, este envio é salvo de verdade.",
+          "A logo é pública — aparece na página da oferta e nos cartões da vitrine. Diferente da foto de perfil acima, este envio é salvo de verdade.",
         logoAlt: "Logo da empresa",
         sendLabel: "Enviar logo",
         changeLabel: "Trocar",
         removeLabel: "Remover",
         sending: "Enviando…",
         selectLabel: "Selecionar arquivo de logo",
-        hint: "JPG, PNG ou WebP, até 2MB. Imagem quadrada (ex.: 400×400) fica melhor no card.",
+        hint: "JPG, PNG ou WebP, até 2MB. Imagem quadrada (ex.: 400×400) fica melhor no cartão.",
         invalidType: "Selecione um arquivo JPG, PNG ou WebP.",
         tooLarge: "A imagem deve ter até 2MB.",
         sendFailed: "Não foi possível enviar a imagem. Ela pode ser grande demais para o servidor. Tente um arquivo menor.",
@@ -399,14 +399,14 @@ export const pt = {
       companyBanner: {
         title: "Banner da oferta",
         subtitle:
-          "O banner é público — aparece como capa do card da sua oferta em /negociar, junto com a logo. Este envio é salvo de verdade.",
+          "O banner é público — aparece como capa do cartão da sua oferta em /negociar, junto com a logo. Este envio é salvo de verdade.",
         bannerAlt: "Banner da oferta",
         sendLabel: "Enviar banner",
         changeLabel: "Trocar",
         removeLabel: "Remover",
         sending: "Enviando…",
         selectLabel: "Selecionar arquivo de banner",
-        hint: "JPG, PNG ou WebP, até 3MB. Proporção larga (ex.: 1200×400) fica melhor no card.",
+        hint: "JPG, PNG ou WebP, até 3MB. Proporção larga (ex.: 1200×400) fica melhor no cartão.",
         invalidType: "Selecione um arquivo JPG, PNG ou WebP.",
         tooLarge: "A imagem deve ter até 3MB.",
         sendFailed: "Não foi possível enviar a imagem. Ela pode ser grande demais para o servidor. Tente um arquivo menor.",
@@ -414,9 +414,9 @@ export const pt = {
         successRemoved: "Banner removido.",
       },
       cardPreview: {
-        title: "Prévia do card",
+        title: "Prévia do cartão",
         subtitle:
-          "Como o banner e a logo aparecem juntos no card da sua oferta em /negociar — o recorte é igual ao real, ajuste as imagens acima se ficar estranho.",
+          "Como o banner e a logo aparecem juntos no cartão da sua oferta em /negociar — o recorte é igual ao real, ajuste as imagens acima se ficar estranho.",
       },
       personalSection: "Dados pessoais",
       publicSection: "Dados públicos da empresa",
@@ -701,7 +701,7 @@ export const pt = {
     technology: {
       title: "Tecnologia",
       text:
-        "Os contratos da Niara são escritos em Solidity e compatíveis com EVM, permitindo deploy em redes compatíveis. Um invariante central garante que nenhum token seja emitido sem lastro atestado (o total emitido nunca excede o total atestado).",
+        "Os contratos da Niara são escritos em Solidity e compatíveis com EVM, permitindo a publicação em redes compatíveis. Um invariante central garante que nenhum token seja emitido sem lastro atestado (o total emitido nunca excede o total atestado).",
     },
     faq: {
       title: "FAQ",
@@ -963,7 +963,7 @@ export const pt = {
         helpAria: (nome: string) => `O que é ${nome}?`,
         groups: {
           valuation: {
-            label: "Valuation",
+            label: "Avaliação de mercado",
             items: {
               pe: {
                 name: "P/L",
@@ -1213,7 +1213,7 @@ export const pt = {
     meta: {
       title: "Entrar",
     },
-    closeAriaLabel: "Fechar e voltar para a home",
+    closeAriaLabel: "Fechar e voltar para a página inicial",
     title: "Entrar",
     subtitle: "Entre com o email e a senha da sua conta Niara PMEs.",
     fundraisingTitle: "Entre para estruturar sua captação",
@@ -1368,7 +1368,7 @@ export const pt = {
     networkNotice:
       "A oferta é publicada on-chain na rede escolhida, com a carteira da empresa vinculada a essa rede em Perfil → Carteira. Até a publicação, dá para trocar de rede na tela de publicar; depois de publicada, não muda mais.",
     categoryNotice:
-      "Todas as categorias estão disponíveis nesta demonstração. O enquadramento regulatório real varia por categoria (Token Imobiliário, Agro e Títulos de dívida têm regras próprias na CVM) — só a captação sob a Resolução CVM 88 (PMEs) é o que este backend modela hoje.",
+      "Todas as categorias estão disponíveis nesta demonstração. O enquadramento regulatório real varia por categoria (Token Imobiliário, Agro e Títulos de dívida têm regras próprias na CVM) — só a captação sob a Resolução CVM 88 (PMEs) é o que esta plataforma modela hoje.",
     sharesPreview: (shares: string) => `Resulta em ${shares} cotas.`,
     errors: {
       required: "Campo obrigatório.",
@@ -1673,9 +1673,9 @@ export const pt = {
     },
     title: "Investimento real — testnet Sepolia",
     subtitle:
-      "Esta tela executa transações de verdade em Sepolia: MockBRL não tem valor nenhum, mas as assinaturas, os hashes e o estado do contrato são reais on-chain — diferente do restante da plataforma, que é demonstração/mock.",
+      "Esta tela executa transações de verdade em Sepolia: MockBRL não tem valor nenhum, mas as assinaturas, os hashes e o estado do contrato são reais on-chain — diferente do restante da plataforma, que é demonstração simulada.",
     realNotice:
-      "Real na testnet Sepolia. Nenhum valor de mercado está envolvido (MockBRL é um mock de teste, sem lastro), mas cada transação abaixo é assinada e confirmada de verdade na rede — não é uma simulação de produto.",
+      "Real na testnet Sepolia. Nenhum valor de mercado está envolvido (MockBRL é uma moeda de teste, sem lastro), mas cada transação abaixo é assinada e confirmada de verdade na rede — não é uma simulação de produto.",
     requirements: {
       title: "Antes de começar",
       items: [
@@ -1698,7 +1698,7 @@ export const pt = {
     faucet: {
       title: "1. Obter MockBRL de teste",
       description:
-        "MockBRL é um mock de teste — sem lastro, sem valor, mint público e irrestrito. Qualquer carteira pode cunhar saldo para si mesma, sem depender de uma carteira administrativa.",
+        "MockBRL é uma moeda de teste — sem lastro, sem valor, com emissão pública e irrestrita. Qualquer carteira pode cunhar saldo para si mesma, sem depender de uma carteira administrativa.",
       balanceLabel: "Seu saldo de MockBRL",
       quantityLabel: "Quantidade a mintar",
       button: "Mintar MockBRL",
@@ -1731,12 +1731,12 @@ export const pt = {
       quantityLabel: "Quantidade de cotas",
       valueLabel: "Valor a aportar",
       allowanceNote:
-        "Se sua autorização (allowance) de MockBRL for insuficiente, você vai assinar uma aprovação antes do aporte — só quando necessário.",
+        "Se sua autorização de uso de MockBRL for insuficiente, você vai assinar uma aprovação antes do aporte — só quando necessário.",
       button: "Investir",
       status: {
         idle: "",
         "checking-allowance": "Verificando autorização de MockBRL…",
-        "signing-approve": "Aguardando assinatura da aprovação (approve) de MockBRL…",
+        "signing-approve": "Aguardando assinatura da aprovação de MockBRL…",
         "confirming-approve": "Confirmando aprovação na rede…",
         "simulating-invest": "Conferindo se o aporte seria aceito antes de pedir sua assinatura…",
         "signing-invest": "Aguardando assinatura do aporte…",
@@ -1764,7 +1764,7 @@ export const pt = {
     close: {
       title: "4. Encerrar a oferta",
       description:
-        "O contrato em si é permissionless — qualquer carteira poderia encerrar diretamente na rede assim que o prazo terminar ou o total arrecadado atingir a meta máxima exatamente. Essa regra é proposital: nenhum investidor fica refém da plataforma ou da empresa emissora para recuperar o aporte numa captação que não fechou. Nesta interface, por enquanto, o botão abaixo fica disponível para a equipe Niara e para a própria empresa emissora desta oferta.",
+        "O contrato em si é aberto — qualquer carteira poderia encerrar diretamente na rede assim que o prazo terminar ou o total arrecadado atingir a meta máxima exatamente. Essa regra é proposital: nenhum investidor fica refém da plataforma ou da empresa emissora para recuperar o aporte numa captação que não fechou. Nesta interface, por enquanto, o botão abaixo fica disponível para a equipe Niara e para a própria empresa emissora desta oferta.",
       restricted:
         "Bloqueado nesta interface por enquanto — disponível só para a equipe Niara e para a empresa emissora desta oferta. Qualquer outra carteira pode encerrar do mesmo jeito, diretamente na rede.",
       button: "Encerrar oferta",
@@ -1775,7 +1775,7 @@ export const pt = {
     redeem: {
       title: "5. Resgatar cotas",
       description:
-        "Depois do encerramento com sucesso, resgate (pull, uma vez) as cotas proporcionais ao seu aporte.",
+        "Depois do encerramento com sucesso, resgate (uma única vez) as cotas proporcionais ao seu aporte.",
       button: "Resgatar cotas",
       signing: "Aguardando assinatura…",
       confirming: "Confirmando na rede…",
@@ -1784,7 +1784,7 @@ export const pt = {
     release: {
       title: "6. Liberar recursos ao emissor",
       description:
-        "Transfere (pull, uma vez, permissionless no contrato) o valor arrecadado ao emissor e, se esta oferta tiver taxaBps > 0, a taxa da plataforma ao protocoloWallet. Sem esta chamada o dinheiro fica retido no escrow para sempre. Nesta interface, por enquanto, o botão abaixo fica disponível só para a equipe Niara.",
+        "Transfere (uma única vez; no contrato, qualquer carteira pode acionar) o valor arrecadado ao emissor e, se esta oferta tiver taxaBps > 0, a taxa da plataforma ao protocoloWallet. Sem esta chamada o dinheiro fica retido no escrow para sempre. Nesta interface, por enquanto, o botão abaixo fica disponível só para a equipe Niara.",
       restricted: "Bloqueado nesta interface por enquanto — disponível só para a equipe Niara.",
       preview: (issuerValue: string, fee: string) => `Ao liberar agora: ${issuerValue} ao emissor, ${fee} de taxa ao protocolo.`,
       alreadyReleased: "Recursos já liberados para esta oferta.",
@@ -1836,7 +1836,7 @@ export const pt = {
           "MockBRL na Solana é um token SPL de teste, sem lastro e sem valor. O faucet do próprio programa cunha até 1.000.000 mBRL por chamada para a carteira que assina.",
       },
       noApprove:
-        "Na Solana não existe aprovação (approve) separada: o aporte é uma única transação, assinada por você, que transfere o MockBRL direto para o escrow da oferta.",
+        "Na Solana não existe aprovação separada: o aporte é uma única transação, assinada por você, que transfere o MockBRL direto para o escrow da oferta.",
       invalidQuantity: "Informe uma quantidade de cotas válida.",
       exceedsCapacity: (remaining: string) => `Esse valor ultrapassa a capacidade restante da oferta (${remaining}).`,
       exceedsCap: (remaining: string) =>
@@ -1849,7 +1849,7 @@ export const pt = {
       sharesFrozen:
         "Suas cotas ficam numa conta de token congelada pelo programa: aparecem na sua carteira, mas não podem ser transferidas (ainda não há mercado secundário).",
       closeDescription:
-        "No programa, encerrar é permissionless: qualquer carteira pode encerrar assim que o prazo terminar ou o total arrecadado atingir exatamente a meta máxima — nenhum investidor fica refém da plataforma. Nesta interface, por enquanto, o botão fica disponível para a equipe Niara e para a própria empresa emissora.",
+        "No programa, encerrar é aberto a todos: qualquer carteira pode encerrar assim que o prazo terminar ou o total arrecadado atingir exatamente a meta máxima — nenhum investidor fica refém da plataforma. Nesta interface, por enquanto, o botão fica disponível para a equipe Niara e para a própria empresa emissora.",
       closeNotYet: "Ainda não é possível encerrar: o prazo não terminou e a meta máxima não foi atingida.",
       redeemDescription: (shares: string, symbol: string) =>
         `A captação fechou com sucesso. Resgate (uma vez) as ${shares} cotas ${symbol} correspondentes ao seu aporte.`,
@@ -1861,7 +1861,7 @@ export const pt = {
         success: "Reembolso confirmado on-chain.",
       },
       releaseDescription:
-        "Transfere (uma vez, permissionless no programa) o valor arrecadado ao emissor, menos a taxa da plataforma, que vai para a carteira do protocolo. Sem esta instrução o dinheiro fica retido no escrow. Nesta interface, por enquanto, o botão fica disponível só para a equipe Niara.",
+        "Transfere (uma única vez; no programa, qualquer carteira pode acionar) o valor arrecadado ao emissor, menos a taxa da plataforma, que vai para a carteira do protocolo. Sem esta instrução o dinheiro fica retido no escrow. Nesta interface, por enquanto, o botão fica disponível só para a equipe Niara.",
       releaseSuccess: "Recursos liberados on-chain.",
       signing: "Aguardando assinatura na Phantom…",
       confirming: "Confirmando na rede…",
@@ -1897,7 +1897,7 @@ export const pt = {
           loading: "Consultando saldo e custo na Solana Devnet…",
           error: "Não foi possível consultar o saldo agora — tente de novo em instantes.",
           rejected: (balance: string, cost: string) =>
-            `Saldo de ${balance} SOL é insuficiente para o custo estimado de ${cost} SOL (aluguel da conta da oferta, do mint de cotas e do escrow, mais a taxa, com margem). Obtenha SOL de teste em faucet.solana.com.`,
+            `Saldo de ${balance} SOL é insuficiente para o custo estimado de ${cost} SOL (aluguel da conta da oferta, do token das cotas e do escrow, mais a taxa, com margem). Obtenha SOL de teste em faucet.solana.com.`,
           ok: (balance: string, cost: string) => `Saldo de ${balance} SOL — custo estimado: ${cost} SOL (aluguel das contas + taxa).`,
         },
         authorized: {
@@ -1951,7 +1951,7 @@ export const pt = {
         confirmedTitle: "Publicada na Solana Devnet",
         confirmedText: "Sua oferta foi confirmada on-chain. Contas criadas pelo programa:",
         contractLabel: "Oferta (conta do programa, com escrow)",
-        tokenLabel: "Mint das cotas (SPL)",
+        tokenLabel: "Token das cotas (SPL)",
         verifyConsistencyNote:
           "Relê a conta da oferta (meta mínima, meta máxima, preço por cota e prazo) e compara com esta oferta no Supabase agora — não corrige nenhum dos lados, só sinaliza.",
         viewOffering: "Ver a oferta na vitrine →",
@@ -1980,7 +1980,7 @@ export const pt = {
     investPage: {
       title: "Investimento real — Solana Devnet",
       subtitle:
-        "Esta oferta vive no programa niara-pmes-solana, na devnet da Solana: MockBRL não tem valor nenhum, mas as assinaturas, as transações e o estado do programa são reais on-chain — diferente do restante da plataforma, que é demonstração/mock.",
+        "Esta oferta vive no programa niara-pmes-solana, na devnet da Solana: MockBRL não tem valor nenhum, mas as assinaturas, as transações e o estado do programa são reais on-chain — diferente do restante da plataforma, que é demonstração simulada.",
     },
     selector: {
       provenanceDemo: "Empresa fictícia de demonstração",
@@ -2122,15 +2122,15 @@ export const pt = {
       eventMismatch: "Os parâmetros do evento on-chain não batem com os desta oferta (ou com a carteira vinculada) no Supabase.",
       eventMismatchSolana:
         "Os parâmetros do evento on-chain não batem com os desta oferta (ou com a carteira Solana vinculada) no Supabase.",
-      notInFactories: "O token/oferta do evento não está registrado nas factories do OfertaOrquestrador.",
+      notInFactories: "O token/oferta do evento não está registrado nas fábricas de contratos do OfertaOrquestrador.",
       saveFailed: "A transação confirmou on-chain, mas não foi possível gravar no banco — tente de novo.",
-      revertUndecodable: "A transação reverteu on-chain, mas não foi possível decodificar o motivo (calldata inesperada).",
+      revertUndecodable: "A transação reverteu on-chain, mas não foi possível decodificar o motivo (dados da chamada inesperados).",
       revertNotReproduced:
         "A transação reverteu on-chain, mas a nova simulação não reproduziu o motivo agora — pode ter sido uma condição temporária.",
       notConfirmedYet: "Esta oferta ainda não tem uma publicação confirmada para verificar.",
       consistencyDrift: (diffs: string) => `Divergência de consistência (Supabase mudou depois da confirmação) — ${diffs}.`,
       diffMinTarget: (supabase: string, onchain: string) => `meta mínima: Supabase ${supabase} ≠ on-chain ${onchain}`,
-      diffHardCap: (supabase: string, onchain: string) => `hard cap: Supabase ${supabase} ≠ on-chain ${onchain}`,
+      diffHardCap: (supabase: string, onchain: string) => `teto da oferta: Supabase ${supabase} ≠ on-chain ${onchain}`,
       diffSharePrice: (supabase: string, onchain: string) => `valor por cota: Supabase ${supabase} ≠ on-chain ${onchain}`,
       diffDeadline: (supabase: string, onchain: string) => `prazo: Supabase ${supabase} ≠ on-chain ${onchain}`,
       solanaExpired: "A transação não chegou à rede antes de expirar (nada foi gravado on-chain) — pode publicar de novo.",
@@ -2161,9 +2161,9 @@ export const pt = {
         OfertaNaoEncerradaComSucesso: "A oferta ainda não foi encerrada com sucesso — encerre antes de resgatar.",
         PrazoExpirado: "O prazo desta oferta já expirou.",
         RecursosJaLiberados: "Os recursos desta oferta já foram liberados ao emissor.",
-        ERC20InsufficientAllowance: "Autorização (allowance) insuficiente para o MockBRL — tente aprovar novamente.",
+        ERC20InsufficientAllowance: "Autorização de uso insuficiente para o MockBRL — tente aprovar novamente.",
         "0xfb8f41b2":
-          "Autorização (allowance) de MockBRL insuficiente para esta oferta — aprove o valor antes de tentar o aporte de novo.",
+          "Autorização de uso de MockBRL insuficiente para esta oferta — aprove o valor antes de tentar o aporte de novo.",
         ERC20InsufficientBalance: "Saldo insuficiente de MockBRL para esta operação.",
         ZeroAddress: "Configuração inválida do contrato — avise a Niara.",
         EmissorNaoAutorizado:
@@ -2193,8 +2193,9 @@ export const pt = {
         "O site já usou todas as leituras deste tipo na rede Sepolia hoje, e a sua carteira não conseguiu responder no lugar dele. Confira se a carteira está conectada e na Sepolia e tente de novo. As leituras do site voltam às 21h de Brasília (00:00 UTC). Nada do que você já enviou se perde: a sua carteira mostra as suas transações.",
       confirmationNotRead:
         "A sua transação foi enviada, mas o site não conseguiu ler a confirmação. Confira na sua carteira antes de tentar de novo.",
+      unexpected: (detail: string) => `Erro inesperado: ${detail}`,
       unknown: "Erro desconhecido ao processar a transação.",
-      approveReverted: "A aprovação (approve) de MockBRL reverteu on-chain — o aporte não foi tentado.",
+      approveReverted: "A aprovação de MockBRL reverteu on-chain — o aporte não foi tentado.",
       contractNotConfigured: "Contrato não configurado.",
     },
     solana: {
@@ -2228,6 +2229,7 @@ export const pt = {
         JaReembolsado: "Este aporte já foi reembolsado.",
         Overflow: "Estouro aritmético no programa.",
       },
+      unexpected: (detail: string) => `Erro inesperado: ${detail}`,
       signatureRejected: "Assinatura recusada na carteira.",
       insufficientMockBrl: "Saldo de MockBRL insuficiente — use o faucet acima.",
       insufficientSol:
@@ -2240,6 +2242,33 @@ export const pt = {
       notConnectedPublish: "Conecte a carteira Solana (Phantom) para publicar.",
       issuerNotAuthorized: "Esta carteira não está autorizada como emissora no programa niara-pmes-solana.",
     },
+  },
+  errorPage: {
+    title: "Algo deu errado",
+    description: "Não foi possível mostrar esta página. Tente de novo em instantes.",
+    retry: "Tentar de novo",
+    home: "Ir para a página inicial",
+  },
+  notFoundPage: {
+    title: "Página não encontrada",
+    description: "Este endereço não existe na Niara PMEs.",
+    home: "Ir para a página inicial",
+  },
+  onChainDiagnostics: {
+    metaTitle: "Diagnóstico on-chain · Niara PMEs",
+    bannerLabel: "Diagnóstico temporário",
+    banner: "Fase 3, subetapa 1. Só leituras on-chain, sem carteira e sem escrita. Não faz parte do produto final.",
+    title: "Diagnóstico on-chain — Sepolia",
+    network: (chainId: number) => `Rede fixa: Sepolia (chainId ${chainId}).`,
+    notConfigured: "Contrato não configurado. Falta a variável de ambiente:",
+    reading: "Lendo a blockchain…",
+    readError: "Não foi possível ler os dados on-chain:",
+    readFailed: "falha na leitura",
+    gate4: (address: string) => `Verificação 4 — emissoresAutorizados (OfertaOrquestrador ${address})`,
+    referenceIssuer: "emissor da PSILVA, deve ser true",
+    unauthorized: "não autorizado, deve ser false",
+    referenceOffering: (address: string, chainId: number) => `Oferta de referência — PSILVA (${address}, chainId ${chainId})`,
+    shares: "cotas",
   },
   partners: {
     meta: { title: "Sócios" },
@@ -2261,14 +2290,14 @@ export const pt = {
     },
     banner: {
       label: "Área interna",
-      text: "painel administrativo para os sócios — não é voltado ao investidor final, nunca acessível fora da allowlist.",
+      text: "painel administrativo para os sócios — não é voltado ao investidor final, nunca acessível fora da lista de e-mails autorizados.",
     },
     title: "Painel de sócios",
     loggedInAs: "Logado como",
     origin: {
       real: "Sepolia real",
       realSolana: "Solana Devnet real",
-      mock: "Demo/mock",
+      mock: "Demo/simulado",
     },
     solana: {
       totalInvested: "Total aportado — Solana Devnet",
@@ -2320,10 +2349,10 @@ export const pt = {
       loadingError: "Não foi possível ler os dados on-chain agora (RPC lenta ou indisponível). Tente atualizar a página em alguns instantes.",
     },
     mockSummary: {
-      title: "Resumo — Demo/mock (Supabase)",
-      totalPaid: "Total pago (status paid/settled)",
+      title: "Resumo — Demo/simulado (Supabase)",
+      totalPaid: "Total pago (pagos e liquidados)",
       uniqueInvestors: "Investidores únicos",
-      noFeeNote: "Este fluxo simulado não tem conceito de taxa no schema — não exibido.",
+      noFeeNote: "Este fluxo simulado não tem conceito de taxa na estrutura de dados — não exibido.",
     },
     realTable: {
       title: "Transações reais (Sepolia)",
@@ -2361,7 +2390,7 @@ export const pt = {
     transactions: {
       title: "Todas as movimentações",
       subtitle:
-        "Timeline única com tudo que acontece no site — eventos reais on-chain (Ethereum Sepolia e Solana Devnet) e movimentações off-chain (cadastros, ofertas, aportes, pagamentos), mais recentes primeiro.",
+        "Linha do tempo única com tudo que acontece no site — eventos reais on-chain (Ethereum Sepolia e Solana Devnet) e movimentações off-chain (cadastros, ofertas, aportes, pagamentos), mais recentes primeiro.",
       summaryTitle: "Resumo agregado",
       loading: "Lendo movimentações (on-chain + Supabase)... pode levar um pouco sem uma RPC dedicada.",
       colOrigin: "Origem",
@@ -2370,7 +2399,7 @@ export const pt = {
       colValue: "Valor",
       colDate: "Data",
       colLink: "Link",
-      viewOnChain: "Ver na chain",
+      viewOnChain: "Ver na rede",
       empty: "Nenhuma movimentação ainda.",
       notFinal: "Não definitivo",
     },
@@ -2395,7 +2424,7 @@ export const pt = {
       investorSignup: "Cadastro de investidor",
       issuerSignup: "Cadastro de emissor",
       offeringCreated: "Oferta criada",
-      selfServiceConfirmed: "Oferta self-service confirmada",
+      selfServiceConfirmed: "Oferta da empresa confirmada on-chain",
       selfServiceTerms: (target: string, price: string, deadline: string) =>
         `Meta: ${target} · Preço/cota: ${price} · Prazo: ${deadline}`,
       investment: (status: string) => `Aporte — ${status}`,

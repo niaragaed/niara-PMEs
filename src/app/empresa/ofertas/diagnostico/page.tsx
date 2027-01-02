@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnChainDiagnostics } from "@/components/empresa/OnChainDiagnostics";
 import { resolveAccount } from "@/lib/auth/resolveInvestor";
+import { getDictionary } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 // Temporary page from Phase 3, sub-step 1 (see PLANO_FASE_3_PUBLICACAO_ONCHAIN.md) — on-chain
@@ -9,10 +10,12 @@ import { createClient } from "@/lib/supabase/server";
 // (role === 'issuer'); there's no link to this route in any menu — reachable only by whoever
 // knows the URL. Remove it (or replace it with the real publication screen) when Phase 3 moves
 // on to the next sub-steps.
-export const metadata: Metadata = {
-  title: "On-chain diagnostic · Niara PMEs",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: (await getDictionary()).onChainDiagnostics.metaTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page() {
   const supabase = await createClient();

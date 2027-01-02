@@ -14,8 +14,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { resolveAccount, type AccountRole } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
-import { reaisToCents } from "@/lib/money";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { firstFieldErrors, investorFields, issuerFields } from "@/lib/registration-schemas";
 
@@ -67,7 +66,7 @@ export async function createAccount(roleInput: unknown, dataInput: unknown): Pro
   const admin = createAdminClient();
 
   if (role === "investor") {
-    const parsed = z.object(investorFields(e)).safeParse(dataInput);
+    const parsed = z.object(investorFields(e, await getLocale())).safeParse(dataInput);
     if (!parsed.success) {
       return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
     }
@@ -96,14 +95,9 @@ export async function createAccount(roleInput: unknown, dataInput: unknown): Pro
       return translateDbError(error, e);
     }
   } else {
-    const parsed = z.object(issuerFields(e)).safeParse(dataInput);
+    const parsed = z.object(issuerFields(e, await getLocale())).safeParse(dataInput);
     if (!parsed.success) {
       return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
-    }
-
-    const annualRevenueCents = reaisToCents(parsed.data.annualRevenueReais);
-    if (annualRevenueCents === null) {
-      return { status: "error", message: e.fixFields, fieldErrors: { annualRevenueReais: e.moneyFormat } };
     }
 
     const { error } = await admin.from("issuers").insert({
@@ -111,7 +105,7 @@ export async function createAccount(roleInput: unknown, dataInput: unknown): Pro
       legal_name: parsed.data.legalName,
       trade_name: parsed.data.tradeName || null,
       tax_id: parsed.data.taxId,
-      annual_revenue_cents: annualRevenueCents.toString(),
+      annual_revenue_cents: parsed.data.annualRevenueReais.toString(),
       phone: parsed.data.phone,
       addr_cep: parsed.data.cep,
       addr_street: parsed.data.street,

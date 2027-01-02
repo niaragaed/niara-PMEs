@@ -1,5 +1,5 @@
-// One module standing in for next/headers, next/cache, next/navigation, server-only and both Supabase
-// packages (see hooks.mjs). The state lives on globalThis.__testState, set by tests/support/state.ts.
+// One module standing in for next/headers, next/cache, next/navigation, next/font/google, every .css file,
+// server-only and both Supabase packages (see hooks.mjs). The state lives on globalThis.__testState, set by tests/support/state.ts.
 import { createServerClient as realCreateServerClient } from "@supabase/ssr";
 
 const state = (globalThis.__testState ??= {
@@ -8,6 +8,7 @@ const state = (globalThis.__testState ??= {
   calls: [],
   cookies: [],
   setCookies: [],
+  headers: {},
   ssrOptions: null,
   onGetUser: null,
   realSsr: false,
@@ -34,13 +35,17 @@ function query(table) {
     select: () => builder,
     order: () => builder,
     in: () => builder,
+    not: () => builder,
+    range: (from, to) => ((call.range = [from, to + 1]), builder),
+    abortSignal: () => builder,
+    returns: () => builder,
     eq: (column, value) => (call.filters.push([column, value]), builder),
     insert: (values) => ((call.op = "insert"), (call.values = values), builder),
     update: (values) => ((call.op = "update"), (call.values = values), builder),
     upsert: (values) => ((call.op = "upsert"), (call.values = values), builder),
     maybeSingle: () => result(rows()[0] ?? null),
     single: () => result(rows()[0] ?? null),
-    then: (resolve, reject) => result(rows()).then(resolve, reject),
+    then: (resolve, reject) => result(rows().slice(...(call.range ?? []))).then(resolve, reject),
   };
   return builder;
 }
@@ -99,8 +104,10 @@ export const cookies = async () => ({
   get: (name) => state.cookies.find((cookie) => cookie.name === name),
   getAll: () => state.cookies,
   set: (name, value, options) => state.setCookies.push({ name, value, options }),
+  delete: (name) => state.setCookies.push({ name, value: "", options: { path: "/", maxAge: 0 } }),
 });
-export const headers = async () => new Headers({ host: "test.local", "accept-language": "en" });
+/** The browser of every test is Portuguese: the site is in English anyway until the person chooses. */
+export const headers = async () => new Headers({ host: "test.local", "accept-language": "pt-BR,pt;q=0.9", ...state.headers });
 
 // next/cache
 export const revalidatePath = () => {};
@@ -120,9 +127,17 @@ export const unstable_cache = (read, keyParts, { revalidate }) => async (...args
 
 // next/navigation
 export const useRouter = () => ({ push: () => {}, refresh: () => {} });
+export const usePathname = () => "/";
+export function notFound() {
+  throw new Error("NEXT_NOT_FOUND");
+}
 export function unstable_rethrow(error) {
   if (error instanceof RedirectError) throw error;
 }
 export function redirect(url) {
   throw new RedirectError(url);
 }
+
+// next/font/google
+export const Inter = () => ({ variable: "" });
+export const Space_Grotesk = Inter;

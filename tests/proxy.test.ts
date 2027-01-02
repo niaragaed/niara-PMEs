@@ -14,11 +14,11 @@ const forwardedCookie = (response: Response) => response.headers.get("x-middlewa
 beforeEach(reset);
 
 test("a session that needs no refresh passes unchanged", async () => {
-  const header = `sb-ref-auth-token.0=${SESSION}; sb-ref-auth-token.1=part2; niara_locale=pt`;
+  const header = `sb-ref-auth-token.0=${SESSION}; sb-ref-auth-token.1=part2; niara_ui_lang=pt`;
   const response = await proxy(request(header));
   assert.deepEqual(
     state.ssrOptions?.cookies.getAll().map(({ name, value }) => [name, value]),
-    [["sb-ref-auth-token.0", SESSION], ["sb-ref-auth-token.1", "part2"], ["niara_locale", "pt"]],
+    [["sb-ref-auth-token.0", SESSION], ["sb-ref-auth-token.1", "part2"], ["niara_ui_lang", "pt"]],
   );
   assert.deepEqual(response.headers.getSetCookie(), []);
   assert.equal(response.headers.get("x-middleware-next"), "1");
@@ -31,14 +31,14 @@ test("a refreshed session reaches both the page and the browser, with its option
       { name: "sb-ref-auth-token.0", value: "new+/=value", options: { path: "/", maxAge: 100, sameSite: "lax", httpOnly: true, secure: true } },
       { name: "sb-ref-auth-token.1", value: "", options: { path: "/", maxAge: 0 } },
     ]);
-  const response = await proxy(request("sb-ref-auth-token.0=old; sb-ref-auth-token.1=old2; niara_locale=pt"));
+  const response = await proxy(request("sb-ref-auth-token.0=old; sb-ref-auth-token.1=old2; niara_ui_lang=pt"));
 
   assert.equal(response.cookies.get("sb-ref-auth-token.0")?.value, "new+/=value");
   const [first, second, ...rest] = response.headers.getSetCookie();
   assert.deepEqual(rest, []);
   assert.match(first, /^sb-ref-auth-token\.0=new%2B%2F%3Dvalue; Path=\/; .*Max-Age=100; .*Secure; HttpOnly; SameSite=lax$/);
   assert.match(second, /^sb-ref-auth-token\.1=; Path=\/; .*Max-Age=0/);
-  assert.equal(forwardedCookie(response), "sb-ref-auth-token.0=new%2B%2F%3Dvalue; sb-ref-auth-token.1=; niara_locale=pt");
+  assert.equal(forwardedCookie(response), "sb-ref-auth-token.0=new%2B%2F%3Dvalue; sb-ref-auth-token.1=; niara_ui_lang=pt");
 });
 
 test("with the real @supabase/ssr: an expired session is refreshed and rewritten, a missing one writes nothing", async (t) => {
@@ -56,12 +56,12 @@ test("with the real @supabase/ssr: an expired session is refreshed and rewritten
   t.after(() => void (process.env.NEXT_PUBLIC_SUPABASE_URL = previous));
   state.realSsr = true;
 
-  const signedOut = await proxy(request("niara_locale=pt"));
+  const signedOut = await proxy(request("niara_ui_lang=pt"));
   assert.deepEqual(signedOut.headers.getSetCookie(), []);
   assert.equal(auth.requests.length, 0);
 
   const cookie = `base64-${Buffer.from(JSON.stringify(session(oldToken, -10))).toString("base64url")}`;
-  const response = await proxy(request(`sb-127-auth-token=${cookie}; niara_locale=pt`));
+  const response = await proxy(request(`sb-127-auth-token=${cookie}; niara_ui_lang=pt`));
   assert.deepEqual(auth.requests.map(({ url }) => url), ["/auth/v1/token?grant_type=refresh_token", "/auth/v1/user"]);
   assert.equal(JSON.parse(auth.requests[0].body).refresh_token, `refresh-${oldToken}`);
   assert.equal(auth.requests[1].headers.authorization, `Bearer ${newToken}`);
@@ -69,7 +69,7 @@ test("with the real @supabase/ssr: an expired session is refreshed and rewritten
   const written = response.cookies.get("sb-127-auth-token");
   assert.equal(JSON.parse(Buffer.from(written!.value.replace("base64-", ""), "base64url").toString()).access_token, newToken);
   assert.equal(written!.path, "/");
-  assert.equal(forwardedCookie(response), `sb-127-auth-token=${written!.value}; niara_locale=pt`);
+  assert.equal(forwardedCookie(response), `sb-127-auth-token=${written!.value}; niara_ui_lang=pt`);
 });
 
 test("the matcher covers every page and API route except the Sepolia reads, and skips static files", () => {

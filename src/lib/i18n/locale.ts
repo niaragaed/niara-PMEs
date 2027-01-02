@@ -1,45 +1,67 @@
 /**
  * The part of the language handling that does not depend on the server: the locale type, the
- * cookie constants and normalization. Kept apart from server.ts on purpose: that module imports
- * `next/headers`, which only exists on the server, and a client component importing a constant
- * from there would break the build.
+ * cookie contract shared by every Niara product (docs/language.md) and normalization. Kept apart
+ * from server.ts on purpose: that module imports `next/headers`, which only exists on the server,
+ * and a client component importing a constant from there would break the build.
  */
 
-export type Locale = "pt" | "en";
+export type Locale = "en" | "pt";
 
-export const LOCALES: readonly Locale[] = ["pt", "en"];
+/** In the order the switcher shows them. */
+export const LOCALES: readonly Locale[] = ["en", "pt"];
 
-/** Cookie that stores the visitor's explicit choice (the EN · PT switcher in the header). */
-export const LOCALE_COOKIE = "niara_locale";
+/** Before the person chooses, always this, whatever the browser says. */
+export const DEFAULT_LOCALE: Locale = "en";
 
-/** One year. */
-export const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+/** The choice, shared by every Niara product. The rules are in docs/language.md. */
+export const LANG_COOKIE = "niara_ui_lang";
 
-/** Any value other than "pt" | "en" (tampered cookie, old version) becomes null. */
+/** What this site used before LANG_COOKIE. Only read by src/proxy.ts, once, and then deleted. */
+export const OLD_LOCALE_COOKIE = "niara_locale";
+
+const SHARED_DOMAIN = "niaraglobal.com";
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+/** Any value other than exactly "en" or "pt" becomes null. */
 export function parseLocale(value: string | undefined | null): Locale | null {
-  return value === "pt" || value === "en" ? value : null;
+  return value === "en" || value === "pt" ? value : null;
+}
+
+/** What a LANG_COOKIE value means: anything that isn't a language (or no cookie) is English. */
+export function localeFromCookie(value: string | undefined | null): Locale {
+  return parseLocale(value) ?? DEFAULT_LOCALE;
+}
+
+/** The value of LANG_COOKIE in document.cookie. */
+export function localeFromDocumentCookie(documentCookie: string): Locale {
+  const pair = documentCookie.split("; ").find((part) => part.startsWith(`${LANG_COOKIE}=`));
+  return localeFromCookie(pair?.slice(LANG_COOKIE.length + 1));
 }
 
 /**
- * First visit (no cookie): follow the browser. Any Portuguese variant (pt, pt-BR, pt-PT) → "pt";
- * anything else, or no header at all → "en". The order of preference in the header is respected.
+ * The Domain of LANG_COOKIE: shared on niaraglobal.com and its subdomains, and none (host-only)
+ * anywhere else, such as previews and localhost, where a browser would refuse it.
  */
-export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
-  if (!header) return "en";
-  const ranked = header
-    .split(",")
-    .map((part) => {
-      const [tag, ...params] = part.trim().split(";");
-      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
-      return { tag: tag.toLowerCase(), q: q ? Number(q.slice(2)) || 0 : 1 };
-    })
-    .filter((entry) => entry.tag && entry.q > 0)
-    .sort((a, b) => b.q - a.q);
-  for (const { tag } of ranked) {
-    if (tag === "pt" || tag.startsWith("pt-")) return "pt";
-    if (tag === "en" || tag.startsWith("en-")) return "en";
-  }
-  return "en";
+function cookieDomain(host: string | null | undefined): string | undefined {
+  const name = (host ?? "").trim().toLowerCase().replace(/:\d+$/, "");
+  return name === SHARED_DOMAIN || name.endsWith(`.${SHARED_DOMAIN}`) ? SHARED_DOMAIN : undefined;
+}
+
+/** The host the visitor typed: behind a proxy it is in x-forwarded-host. */
+export function visitorHost(headers: Pick<Headers, "get">): string | null {
+  return headers.get("x-forwarded-host") ?? headers.get("host");
+}
+
+/** How LANG_COOKIE is written, always. Not HttpOnly: LanguageSync reads it in the browser. */
+export function langCookieOptions(host: string | null | undefined) {
+  const domain = cookieDomain(host);
+  return {
+    path: "/",
+    maxAge: ONE_YEAR_SECONDS,
+    sameSite: "lax" as const,
+    secure: true,
+    ...(domain ? { domain } : {}),
+  };
 }
 
 /** Value for <html lang>. */
@@ -47,7 +69,7 @@ export function htmlLang(locale: Locale): string {
   return locale === "pt" ? "pt-BR" : "en";
 }
 
-/** BCP 47 tag for Intl number/date formatting in the interface language. */
+/** BCP 47 tag for Intl formatting and sorting in the interface language. */
 export function intlLocale(locale: Locale): string {
   return locale === "pt" ? "pt-BR" : "en-US";
 }

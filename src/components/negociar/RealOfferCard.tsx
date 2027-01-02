@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Building2 } from "lucide-react";
-import { formatBRL } from "@/lib/format";
 import type { ActiveOfferingSummary } from "@/lib/investments";
-import { getDictionary } from "@/lib/i18n/server";
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso));
-}
+import { getDictionary, getFormat } from "@/lib/i18n/server";
 
 // Card for a REAL offering (offerings.status = 'active'), shown to a
 // signed-in investor browsing other companies' active offerings in this
@@ -19,6 +12,7 @@ function formatDate(iso: string): string {
 // (MyOfferCard.tsx), with a neutral demo badge — never this one.
 export async function RealOfferCard({ offering }: { offering: ActiveOfferingSummary }) {
   const dict = await getDictionary();
+  const { formatBRL, formatDate } = await getFormat();
   const t = dict.trade.realOffering;
   const name = offering.issuerTradeName ?? offering.issuerLegalName;
 

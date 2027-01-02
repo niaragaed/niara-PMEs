@@ -35,7 +35,7 @@ for (const [name, upload, max, megabytes] of [
     assert.equal((await upload(form(image(max)))).status, "success");
 
     signInAs("issuer");
-    state.cookies = [{ name: "niara_locale", value: "en" }];
+    state.cookies = [{ name: "niara_ui_lang", value: "en" }];
     assert.deepEqual(await upload(form(image(max + 1))), { status: "error", message: en.serverErrors.upload.maxSize(megabytes) });
     assert.deepEqual(writes(), []);
   });

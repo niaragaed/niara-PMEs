@@ -16,6 +16,8 @@ type State = {
   calls: RecordedCall[];
   cookies: Cookie[];
   setCookies: CookieToSet[];
+  /** Added to the request headers that next/headers returns. */
+  headers: Record<string, string>;
   ssrOptions: SsrOptions | null;
   onGetUser: ((options: SsrOptions) => void) | null;
   realSsr: boolean;
@@ -31,6 +33,7 @@ const empty = (): State => ({
   calls: [],
   cookies: [],
   setCookies: [],
+  headers: {},
   ssrOptions: null,
   onGetUser: null,
   realSsr: false,

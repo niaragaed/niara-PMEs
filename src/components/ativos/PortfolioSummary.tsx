@@ -1,11 +1,11 @@
 "use client";
 import { computeTotals } from "@/lib/assets/derive";
-import { formatBRL, formatSignedBRL, formatSignedPercent } from "@/lib/format";
 import { MOCK_POSITIONS } from "@/lib/mock/assets";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 export function PortfolioSummary() {
   const dict = useDictionary();
+  const { formatBRL, formatSignedBRL, formatSignedPercent } = useFormat();
   const { totalEquity, investedValue, profitLoss, returnPercent } = computeTotals(MOCK_POSITIONS);
   const valueClassName = profitLoss >= 0 ? "text-value-positive" : "text-value-negative";
 

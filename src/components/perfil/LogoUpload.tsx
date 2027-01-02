@@ -4,7 +4,7 @@ import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { Building2, Trash2, Upload } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { removeIssuerLogo, uploadIssuerLogo } from "@/app/perfil/actions";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useLocaleChange } from "@/lib/i18n/client";
 import { ISSUER_LOGO_MAX_BYTES } from "@/lib/storage/upload-limits";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -26,6 +26,7 @@ export function LogoUpload({
   const dict = useDictionary();
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl);
   const [error, setError] = useState<string | null>(null);
+  useLocaleChange(() => setError(null)); // a message in the other language
   const [justDid, setJustDid] = useState<"uploaded" | "removed" | null>(null);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);

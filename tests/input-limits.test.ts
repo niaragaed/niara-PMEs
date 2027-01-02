@@ -16,7 +16,7 @@ import { ACCOUNT_ID, OFFERING_ID, outcome, signInAs, state, writes } from "./sup
 
 const DAY = 86_400;
 const languages = [["pt", pt.serverErrors], ["en", en.serverErrors]] as const;
-const speak = (locale: string) => state.cookies.push({ name: "niara_locale", value: locale });
+const speak = (locale: string) => state.cookies.push({ name: "niara_ui_lang", value: locale });
 
 /** Every text a dictionary section can produce, with the number a message was built with left out. */
 const texts = (section: unknown): string[] =>
@@ -52,8 +52,9 @@ test("a refused form answers only with messages of the visitor's language", asyn
 });
 
 test("an empty lot or period is refused with its own message, never stored as 0", async () => {
-  const valid = { baseCapReais: "100,00", targetMinReais: "50,00", additionalLotPct: "0", windowDays: "30", sharePriceReais: "10,00", category: "pmes", network: "sepolia" };
   for (const [locale, e] of languages) {
+    const cents = locale === "pt" ? ",00" : ".00";
+    const valid = { baseCapReais: `100${cents}`, targetMinReais: `50${cents}`, additionalLotPct: "0", windowDays: "30", sharePriceReais: `10${cents}`, category: "pmes", network: "sepolia" };
     for (const [field, message] of [["additionalLotPct", e.offerings.lotRequired], ["windowDays", e.offerings.windowRequired]] as const) {
       for (const value of [undefined, null, "", "  ", []]) {
         signInAs("issuer");
@@ -62,10 +63,11 @@ test("an empty lot or period is refused with its own message, never stored as 0"
         assert.deepEqual(writes(), []);
       }
     }
+    signInAs("issuer");
+    speak(locale);
+    assert.deepEqual(await createOffering(valid), { status: "success" });
+    assert.equal(writes()[0].values?.hard_cap_cents, "10000");
   }
-  signInAs("issuer");
-  assert.deepEqual(await createOffering(valid), { status: "success" });
-  assert.equal(writes()[0].values?.hard_cap_cents, "10000");
 });
 
 test("a publication deadline is bounded by the opens_at that is stored", async (t) => {
@@ -110,7 +112,7 @@ test("email and password stop where Supabase Auth does", () => {
 });
 
 test("any accepted amount fits a Postgres bigint", () => {
-  assert.ok(reaisToCents("9".repeat(LIMITS.money))! <= BigInt("9223372036854775807"));
+  assert.ok(reaisToCents("9".repeat(LIMITS.money), "en")! <= BigInt("9223372036854775807"));
 });
 
 test("every text field of the forms that reach a server has a maxLength, except the password", () => {

@@ -23,11 +23,11 @@ import { BadgeCheck } from "lucide-react";
 import { ConnectWallet } from "@/components/web3/ConnectWallet";
 import { useMyOnChainPosition, useOnChainOfferingTerms } from "@/lib/web3/hooks/useOnChainOffering";
 import { getOnChainAddresses } from "@/lib/web3/addresses";
-import { formatToken } from "@/lib/web3/format";
-import { useDictionary } from "@/lib/i18n/client";
+import { useDictionary, useFormat } from "@/lib/i18n/client";
 
 export function RealPositionCard() {
   const dict = useDictionary();
+  const { formatToken } = useFormat();
   const t = dict.assets.realPosition;
   const connection = useConnection();
   const isOnSepolia = connection.chainId === sepolia.id;

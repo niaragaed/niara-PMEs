@@ -7,8 +7,8 @@ import { PublicationNetworkChoice } from "@/components/empresa/publicar/Publicat
 import { resolveAccount } from "@/lib/auth/resolveInvestor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { formatBRL } from "@/lib/format";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getFormat, getLocale } from "@/lib/i18n/server";
+import { readMessage } from "@/lib/i18n/stored";
 
 // The same three caps locked in the database (supabase/migrations/0001_core.sql: cap_le_15m,
 // additional_lot, window_le_180d) and again in OfertaOrquestrador itself — Res. 88 is checked
@@ -122,6 +122,7 @@ export default async function Page({
 
   if (offering.sync_status === "nao_onchain") {
     const t = dict.companyOfferings.publishOnChain;
+    const { formatBRL } = await getFormat();
     const reasons: string[] = [];
     if (hardCapCents > MAX_CAP_CENTS) {
       reasons.push(t.notEligible.res88Limits.cap(formatBRL(hardCapCents / 100)));
@@ -173,6 +174,8 @@ export default async function Page({
       : // No ?rede=: the network chosen when the offering was created (offerings.rede).
         offering.rede === "solana-devnet";
 
+  const onchainLastError = readMessage((offering.onchain_last_error as string | null) ?? null, await getLocale());
+
   const commonProps = {
     offeringId: offering.id as string,
     companyName: company,
@@ -185,7 +188,7 @@ export default async function Page({
     txHash: (offering.tx_hash as string | null) ?? null,
     contractAddress: (offering.contract_address as string | null) ?? null,
     tokenAddress: (offering.token_address as string | null) ?? null,
-    onchainLastError: (offering.onchain_last_error as string | null) ?? null,
+    onchainLastError,
   };
 
   if (onSolana) {
@@ -213,7 +216,7 @@ export default async function Page({
       txHash={(offering.tx_hash as string | null) ?? null}
       contractAddress={(offering.contract_address as string | null) ?? null}
       tokenAddress={(offering.token_address as string | null) ?? null}
-      onchainLastError={(offering.onchain_last_error as string | null) ?? null}
+      onchainLastError={onchainLastError}
       />
     </>
   );

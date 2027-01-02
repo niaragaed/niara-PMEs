@@ -1,33 +1,37 @@
-// Exact conversion of reais (string, pt-BR format) to cents (bigint) —
-// never goes through a float. The string is parsed and scaled by 100 via BigInt.
-// Shared by the onboarding Server Action (gross revenue, see
-// src/app/cadastro/actions.ts) and the offerings one (value/target, see
-// src/app/empresa/ofertas/actions.ts). Money inputs keep the pt-BR format in both interface
-// languages (it's a BRL amount, and this parser is the source of truth).
+// Exact conversion of reais (the text of a form field) to cents (bigint) and back — never through a
+// float. Amounts are typed in the format of the site's language: 5.000.000,00 in Portuguese,
+// 5,000,000.00 in English. The two formats never read the same text as two amounts: a separator
+// before 3 digits is thousands and before 1 or 2 is decimals, so a text written in the other format
+// is refused, not misread. The thousands separator is optional.
+import type { Locale } from "@/lib/i18n/locale";
 
-// Accepted format: "5.000.000,00" or "5000000,00" or "5000000" (optional thousands
-// dot, optional decimal comma with 1-2 places).
-export const MONEY_FORMAT = /^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d+(,\d{1,2})?$/;
+const FORMATS: Record<Locale, { pattern: RegExp; thousands: string; decimal: string }> = {
+  en: { pattern: /^(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d{1,2})?$/, thousands: ",", decimal: "." },
+  pt: { pattern: /^(?:\d{1,3}(?:\.\d{3})*|\d+)(?:,\d{1,2})?$/, thousands: ".", decimal: "," },
+};
 
-export function reaisToCents(value: string): bigint | null {
-  if (!MONEY_FORMAT.test(value)) return null;
-  const [integerPart, decimalPart = ""] = value.replace(/\./g, "").split(",");
-  const centsPart = (decimalPart + "00").slice(0, 2);
-  try {
-    return BigInt(integerPart) * BigInt(100) + BigInt(centsPart);
-  } catch {
-    return null;
-  }
+/** null when the text isn't an amount in the format of `locale`. */
+export function reaisToCents(value: string, locale: Locale): bigint | null {
+  const { pattern, thousands, decimal } = FORMATS[locale];
+  if (!pattern.test(value)) return null;
+  const [integerPart, decimalPart = ""] = value.replaceAll(thousands, "").split(decimal);
+  return BigInt(integerPart) * BigInt(100) + BigInt(decimalPart.padEnd(2, "0"));
 }
 
-// The exact inverse of reaisToCents — integer BigInt, never a float division
-// (avoids rounding errors, e.g. 500000000n -> "5.000.000,00", never
-// "4999999,99").
-export function centsToReais(cents: bigint): string {
+/** The exact inverse of reaisToCents, with the thousands separators. */
+export function centsToReais(cents: bigint, locale: Locale): string {
+  const { thousands, decimal } = FORMATS[locale];
   const negative = cents < BigInt(0);
-  const absCents = negative ? -cents : cents;
-  const integerPart = (absCents / BigInt(100)).toString();
-  const centsPart = (absCents % BigInt(100)).toString().padStart(2, "0");
-  const withThousands = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${negative ? "-" : ""}${withThousands},${centsPart}`;
+  const absolute = negative ? -cents : cents;
+  const integerPart = (absolute / BigInt(100)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
+  const centsPart = (absolute % BigInt(100)).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}${integerPart}${decimal}${centsPart}`;
+}
+
+/** An amount already typed, when the person switches the language. Anything else stays as it is. */
+export function convertMoneyText(value: string, from: Locale, to: Locale): string {
+  const cents = reaisToCents(value.trim(), from);
+  // "100" is the same in both.
+  if (cents === null || reaisToCents(value.trim(), to) !== null) return value;
+  return centsToReais(cents, to);
 }

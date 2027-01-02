@@ -25,8 +25,8 @@
 // attempt — never accepted from the client, for the same reason accountId/issuer_id never come
 // from the client in any Server Action in this project.
 //
-// The `reason` strings recorded in offerings.onchain_last_error are written in the language of
-// whoever triggered the check (they're shown back as recorded).
+// The reasons recorded in offerings.onchain_last_error are stored in both languages
+// (src/lib/i18n/stored.ts) and shown in the reader's.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { decodeEventLog, decodeFunctionData, TransactionReceiptNotFoundError } from "viem";
@@ -40,9 +40,8 @@ import { spendFrom } from "@/lib/web3/rpcBudget";
 import { publicClient } from "@/lib/web3/serverRpc";
 import { describeOnChainError } from "@/lib/web3/errors";
 import { UNIT_ON_CHAIN } from "@/lib/web3/gates";
-import { formatBRL } from "@/lib/format";
-import { getDictionary } from "@/lib/i18n/server";
-import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
+import { messageIn, storeMessage, type StoredMessage } from "@/lib/i18n/stored";
 import { publicationAttemptError, publicationAttemptFields } from "@/lib/validation";
 
 export type RegisterAttemptState = { status: "success" } | { status: "error"; message: string };
@@ -158,6 +157,7 @@ export type ConfirmPublicationState =
  * always the values read from the event, never a claim accepted from anyone.
  */
 export async function confirmPublication(offeringId: string): Promise<ConfirmPublicationState> {
+  const locale = await getLocale();
   const dict = await getDictionary();
   const e = dict.serverErrors;
   const { role, accountId } = await resolveAccount();
@@ -247,7 +247,7 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
     // only way to get the real reason is to RE-SIMULATE the SAME calldata that was mined (never
     // rebuilt from Supabase, which may have changed since the signature) against the chain state
     // of that time.
-    const reason = await describeRevertReason(client, orchestrator, offering.tx_hash as `0x${string}`, receipt.blockNumber, dict);
+    const reason = await describeRevertReason(client, orchestrator, offering.tx_hash as `0x${string}`, receipt.blockNumber);
 
     // expected_emissor_wallet goes back to null together with tx_hash: both belong to the SAME
     // attempt (the one that reverted) and a new one, via registerAttempt, must be able to freeze
@@ -261,31 +261,31 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
         // and leaving it filled would block a new attempt on Solana.
         chain_id: null,
         expected_emissor_wallet: null,
-        onchain_last_error: reason,
+        onchain_last_error: storeMessage(reason),
       })
       .eq("id", parsedId.data)
       .eq("issuer_id", accountId)
       .in("sync_status", ["pendente", "divergente"]);
     revalidatePath(`/empresa/ofertas/${parsedId.data}/publicar`);
-    return { status: "reverted", reason };
+    return { status: "reverted", reason: messageIn(reason, locale) };
   }
 
   // A log from OfertaOrquestrador itself — unforgeable: only the contract at that address can emit
   // a log with that `address`, no matter what the transaction's top-level `to` was.
   const log = receipt.logs.find((l) => l.address.toLowerCase() === orchestrator.address.toLowerCase());
   if (!log) {
-    const reason = e.publication.noOrchestratorEvent;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.noOrchestratorEvent;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   let decoded;
   try {
     decoded = decodeEventLog({ abi: orchestrator.abi, data: log.data, topics: log.topics, eventName: "OfertaCompletaCriada" });
   } catch {
-    const reason = e.publication.wrongEvent;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.wrongEvent;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   const { emissor: issuer, token, oferta, metaMinima: minTarget, metaMaxima: maxTarget, precoPorCota: pricePerShare, prazo: deadline } = decoded.args;
@@ -302,9 +302,9 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
     pricePerShare !== expectedPricePerShare ||
     deadline !== expectedDeadline
   ) {
-    const reason = e.publication.eventMismatch;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.eventMismatch;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   // The clones' provenance: confirms token/offering were REALLY registered by the orchestrator's
@@ -327,9 +327,9 @@ export async function confirmPublication(offeringId: string): Promise<ConfirmPub
   }
 
   if (!tokenRegistered || !offeringRegistered) {
-    const reason = e.publication.notInFactories;
+    const reason: StoredMessage = (d) => d.serverErrors.publication.notInFactories;
     await markDivergent(admin, parsedId.data, accountId, reason);
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   const { error: updateError } = await admin
@@ -358,11 +358,11 @@ async function markDivergent(
   admin: ReturnType<typeof createAdminClient>,
   offeringId: string,
   accountId: string,
-  reason: string,
+  reason: StoredMessage,
 ) {
   await admin
     .from("offerings")
-    .update({ sync_status: "divergente", onchain_last_error: reason })
+    .update({ sync_status: "divergente", onchain_last_error: storeMessage(reason) })
     .eq("id", offeringId)
     .eq("issuer_id", accountId)
     .in("sync_status", ["pendente", "divergente"]);
@@ -377,7 +377,7 @@ async function markDivergent(
  * the block where it reverted. `simulateContract` decodes custom errors into
  * `ContractFunctionRevertedError` the way `describeOnChainError` already knows how to translate —
  * the same function used in the client-side catch (usePublishOfferingOnChain.ts), never a second
- * translation logic. Never throws — always returns a string, with a fallback only if the decoding
+ * translation logic. Never throws — always returns a message, with a fallback only if the decoding
  * itself fails (e.g. the transaction reverted for a reason that no longer reproduces).
  */
 async function describeRevertReason(
@@ -385,13 +385,12 @@ async function describeRevertReason(
   orchestrator: OrchestratorContract,
   txHash: `0x${string}`,
   blockNumber: bigint,
-  dict: Dictionary,
-): Promise<string> {
+): Promise<StoredMessage> {
   try {
     const tx = await client.getTransaction({ hash: txHash });
     const decoded = decodeFunctionData({ abi: orchestrator.abi, data: tx.input });
     if (decoded.functionName !== "criarOfertaCompleta" || !decoded.args) {
-      return dict.serverErrors.publication.revertUndecodable;
+      return (d) => d.serverErrors.publication.revertUndecodable;
     }
 
     await client.simulateContract({
@@ -407,9 +406,9 @@ async function describeRevertReason(
     // reason that no longer reproduces now (e.g. the state changed between the mined block and the
     // call above) — rare enough not to deserve its own sentence, but better than inventing a
     // reason.
-    return dict.serverErrors.publication.revertNotReproduced;
+    return (d) => d.serverErrors.publication.revertNotReproduced;
   } catch (error) {
-    return describeOnChainError(error, dict.chainErrors.evm);
+    return (d) => describeOnChainError(error, d.chainErrors.evm);
   }
 }
 
@@ -441,6 +440,7 @@ export type CheckConsistencyState =
  * one is still resolved by "Reprocess", not by this function.
  */
 export async function checkConsistency(offeringId: string): Promise<CheckConsistencyState> {
+  const locale = await getLocale();
   const dict = await getDictionary();
   const e = dict.serverErrors;
   const { role, accountId } = await resolveAccount();
@@ -494,46 +494,54 @@ export async function checkConsistency(offeringId: string): Promise<CheckConsist
   const expectedPricePerShare = BigInt(offering.share_price_cents as number) * UNIT_ON_CHAIN;
   const expectedDeadline = BigInt(Math.floor(new Date(offering.closes_at as string).getTime() / 1000));
 
-  const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
   const centsFromChain = (amountWei: bigint) => Number(amountWei / UNIT_ON_CHAIN);
 
-  const diffs: string[] = [];
+  const diffs: StoredMessage[] = [];
   if (onchain.metaMinima !== expectedMinTarget) {
-    diffs.push(
-      e.publication.diffMinTarget(formatBRL(offering.target_min_cents / 100), formatBRL(centsFromChain(onchain.metaMinima) / 100)),
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffMinTarget(
+        formatBRL(offering.target_min_cents / 100),
+        formatBRL(centsFromChain(onchain.metaMinima) / 100),
+      ),
     );
   }
   if (onchain.metaMaxima !== expectedMaxTarget) {
-    diffs.push(e.publication.diffHardCap(formatBRL(offering.hard_cap_cents / 100), formatBRL(centsFromChain(onchain.metaMaxima) / 100)));
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffHardCap(
+        formatBRL(offering.hard_cap_cents / 100),
+        formatBRL(centsFromChain(onchain.metaMaxima) / 100),
+      ),
+    );
   }
   if (onchain.precoPorCota !== expectedPricePerShare) {
-    diffs.push(
-      e.publication.diffSharePrice(
+    diffs.push((d, { formatBRL }) =>
+      d.serverErrors.publication.diffSharePrice(
         formatBRL((offering.share_price_cents as number) / 100),
         formatBRL(centsFromChain(onchain.precoPorCota) / 100),
       ),
     );
   }
   if (onchain.prazo !== expectedDeadline) {
-    diffs.push(
-      e.publication.diffDeadline(
-        dateFormatter.format(new Date(offering.closes_at as string)),
-        dateFormatter.format(new Date(Number(onchain.prazo) * 1000)),
+    diffs.push((d, { formatDate }) =>
+      d.serverErrors.publication.diffDeadline(
+        formatDate(offering.closes_at as string),
+        formatDate(Number(onchain.prazo) * 1000),
       ),
     );
   }
 
   if (diffs.length > 0) {
-    const reason = e.publication.consistencyDrift(diffs.join("; "));
+    const reason: StoredMessage = (d, format) =>
+      d.serverErrors.publication.consistencyDrift(diffs.map((diff) => diff(d, format)).join("; "));
     await admin
       .from("offerings")
-      .update({ sync_status: "divergente", onchain_last_error: reason })
+      .update({ sync_status: "divergente", onchain_last_error: storeMessage(reason) })
       .eq("id", parsedId.data)
       .eq("issuer_id", accountId)
       .in("sync_status", ["confirmada", "divergente"]);
     revalidatePath(`/empresa/ofertas/${parsedId.data}/publicar`);
     revalidatePath("/empresa/ofertas");
-    return { status: "divergente", reason };
+    return { status: "divergente", reason: messageIn(reason, locale) };
   }
 
   // No differences: guarantees 'confirmada' (it may be coming from 'divergente', if the drift

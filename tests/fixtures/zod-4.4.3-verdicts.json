@@ -475,7 +475,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"01/01/1900\"": {
+ "investorFields: birthDate = \"1900-01-01\"": {
   "accepted": true,
   "detail": {
    "fullName": "Demo Person",
@@ -503,7 +503,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"31/02/2000\"": {
+ "investorFields: birthDate = \"2000-02-31\"": {
   "accepted": false,
   "detail": [
    {
@@ -515,7 +515,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"29/02/2001\"": {
+ "investorFields: birthDate = \"2001-02-29\"": {
   "accepted": false,
   "detail": [
    {
@@ -527,7 +527,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"01/13/2000\"": {
+ "investorFields: birthDate = \"2000-13-01\"": {
   "accepted": false,
   "detail": [
    {
@@ -539,7 +539,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"2000-01-01\"": {
+ "investorFields: birthDate = \"01/01/2000\"": {
   "accepted": false,
   "detail": [
    {
@@ -551,7 +551,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"1/1/2000\"": {
+ "investorFields: birthDate = \"2000-1-1\"": {
   "accepted": false,
   "detail": [
    {
@@ -563,7 +563,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"31/12/1899\"": {
+ "investorFields: birthDate = \"1899-12-31\"": {
   "accepted": false,
   "detail": [
    {
@@ -575,7 +575,7 @@
    }
   ]
  },
- "investorFields: birthDate = \"01/01/9999\"": {
+ "investorFields: birthDate = \"9999-01-01\"": {
   "accepted": false,
   "detail": [
    {
@@ -1745,7 +1745,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -1762,7 +1762,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -1954,7 +1954,7 @@
    "legalName": "a",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -1971,7 +1971,7 @@
    "legalName": "padded",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -1988,7 +1988,7 @@
    "legalName": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2005,7 +2005,7 @@
    "legalName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2118,7 +2118,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2135,7 +2135,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2152,7 +2152,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "text",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2169,7 +2169,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2258,7 +2258,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2275,7 +2275,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2393,7 +2393,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "5000000",
+   "annualRevenueReais": "500000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2404,13 +2404,13 @@
    "state": "SP"
   }
  },
- "issuerFields: annualRevenueReais = \"5.000.000,00\"": {
+ "issuerFields: annualRevenueReais = \"5,000,000.00\"": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "5.000.000,00",
+   "annualRevenueReais": "500000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2421,13 +2421,13 @@
    "state": "SP"
   }
  },
- "issuerFields: annualRevenueReais = \"1,5\"": {
+ "issuerFields: annualRevenueReais = \"1.5\"": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1,5",
+   "annualRevenueReais": "150",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2438,13 +2438,13 @@
    "state": "SP"
   }
  },
- "issuerFields: annualRevenueReais = \" 10,00 \"": {
+ "issuerFields: annualRevenueReais = \" 10.00 \"": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "10,00",
+   "annualRevenueReais": "1000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2455,13 +2455,13 @@
    "state": "SP"
   }
  },
- "issuerFields: annualRevenueReais = \"9.999.999.999,99\"": {
+ "issuerFields: annualRevenueReais = \"9,999,999,999.99\"": {
   "accepted": true,
   "detail": {
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "9.999.999.999,99",
+   "annualRevenueReais": "999999999999",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2478,7 +2478,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "9999999999999999",
+   "annualRevenueReais": "999999999999999900",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2498,13 +2498,6 @@
     ],
     "code": "too_small",
     "message": "Enter the gross annual revenue."
-   },
-   {
-    "path": [
-     "annualRevenueReais"
-    ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
    }
   ]
  },
@@ -2517,13 +2510,6 @@
     ],
     "code": "too_small",
     "message": "Enter the gross annual revenue."
-   },
-   {
-    "path": [
-     "annualRevenueReais"
-    ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
    }
   ]
  },
@@ -2534,8 +2520,8 @@
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
@@ -2546,44 +2532,44 @@
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
- "issuerFields: annualRevenueReais = \"1.00\"": {
+ "issuerFields: annualRevenueReais = \"1,00\"": {
   "accepted": false,
   "detail": [
    {
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
- "issuerFields: annualRevenueReais = \"1,234\"": {
+ "issuerFields: annualRevenueReais = \"1.234\"": {
   "accepted": false,
   "detail": [
    {
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
- "issuerFields: annualRevenueReais = \"1,\"": {
+ "issuerFields: annualRevenueReais = \"1.\"": {
   "accepted": false,
   "detail": [
    {
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
@@ -2594,8 +2580,8 @@
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
@@ -2606,8 +2592,8 @@
     "path": [
      "annualRevenueReais"
     ],
-    "code": "invalid_format",
-    "message": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+    "code": "custom",
+    "message": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
    }
   ]
  },
@@ -2623,7 +2609,7 @@
    }
   ]
  },
- "issuerFields: annualRevenueReais = \"10.000.000.000,00\"": {
+ "issuerFields: annualRevenueReais = \"10,000,000,000.00\"": {
   "accepted": false,
   "detail": [
    {
@@ -2689,7 +2675,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2706,7 +2692,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "11933334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2723,7 +2709,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2836,7 +2822,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2853,7 +2839,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -2954,7 +2940,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "a",
@@ -2971,7 +2957,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "padded",
@@ -2988,7 +2974,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
@@ -3005,7 +2991,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -3118,7 +3104,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3135,7 +3121,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3152,7 +3138,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3169,7 +3155,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3282,7 +3268,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3299,7 +3285,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3316,7 +3302,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3333,7 +3319,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3422,7 +3408,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3439,7 +3425,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3456,7 +3442,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3473,7 +3459,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3586,7 +3572,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3603,7 +3589,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3620,7 +3606,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3637,7 +3623,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3750,7 +3736,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3767,7 +3753,7 @@
    "legalName": "Demo Ltda",
    "tradeName": "",
    "taxId": "12345678000190",
-   "annualRevenueReais": "1.000.000,00",
+   "annualRevenueReais": "100000000",
    "phone": "1133334444",
    "cep": "01310100",
    "street": "Rua A",
@@ -3823,6 +3809,790 @@
     ],
     "code": "invalid_format",
     "message": "Select the state."
+   }
+  ]
+ },
+ "investorFields (pt): valid": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields (pt): valid with an unknown key": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "2000-02-29",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields (pt): input undefined": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received undefined"
+   }
+  ]
+ },
+ "investorFields (pt): input null": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received null"
+   }
+  ]
+ },
+ "investorFields (pt): input \"text\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received string"
+   }
+  ]
+ },
+ "investorFields (pt): input 1": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received number"
+   }
+  ]
+ },
+ "investorFields (pt): input []": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received array"
+   }
+  ]
+ },
+ "investorFields (pt): input {}": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "fullName"
+    ],
+    "code": "invalid_type",
+    "message": "Informe o nome completo."
+   },
+   {
+    "path": [
+     "taxId"
+    ],
+    "code": "invalid_type",
+    "message": "CPF inválido — informe os 11 dígitos."
+   },
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "invalid_type",
+    "message": "Data de nascimento inválida."
+   },
+   {
+    "path": [
+     "phone"
+    ],
+    "code": "invalid_type",
+    "message": "Telefone inválido."
+   },
+   {
+    "path": [
+     "cep"
+    ],
+    "code": "invalid_type",
+    "message": "CEP inválido."
+   },
+   {
+    "path": [
+     "street"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a rua."
+   },
+   {
+    "path": [
+     "number"
+    ],
+    "code": "invalid_type",
+    "message": "Informe o número."
+   },
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "invalid_type",
+    "message": "Valor inválido."
+   },
+   {
+    "path": [
+     "district"
+    ],
+    "code": "invalid_type",
+    "message": "Informe o bairro."
+   },
+   {
+    "path": [
+     "city"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a cidade."
+   },
+   {
+    "path": [
+     "state"
+    ],
+    "code": "invalid_type",
+    "message": "Selecione o estado."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = missing": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "invalid_type",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = null": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "invalid_type",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = {\"a\":1}": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "invalid_type",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"01/01/1900\"": {
+  "accepted": true,
+  "detail": {
+   "fullName": "Demo Person",
+   "taxId": "12345678901",
+   "birthDate": "1900-01-01",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "investorFields (pt): birthDate = \"\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"31/02/2000\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"29/02/2001\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"01/13/2000\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"2000-01-01\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"1/1/2000\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"31/12/1899\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "investorFields (pt): birthDate = \"01/01/9999\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "birthDate"
+    ],
+    "code": "custom",
+    "message": "Data de nascimento inválida."
+   }
+  ]
+ },
+ "issuerFields (pt): valid": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "100000000",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): valid with an unknown key": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "100000000",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): input undefined": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received undefined"
+   }
+  ]
+ },
+ "issuerFields (pt): input null": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received null"
+   }
+  ]
+ },
+ "issuerFields (pt): input \"text\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received string"
+   }
+  ]
+ },
+ "issuerFields (pt): input 1": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received number"
+   }
+  ]
+ },
+ "issuerFields (pt): input []": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [],
+    "code": "invalid_type",
+    "message": "Invalid input: expected object, received array"
+   }
+  ]
+ },
+ "issuerFields (pt): input {}": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "legalName"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a razão social."
+   },
+   {
+    "path": [
+     "tradeName"
+    ],
+    "code": "invalid_type",
+    "message": "Valor inválido."
+   },
+   {
+    "path": [
+     "taxId"
+    ],
+    "code": "invalid_type",
+    "message": "CNPJ inválido — informe os 14 dígitos."
+   },
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a receita bruta anual."
+   },
+   {
+    "path": [
+     "phone"
+    ],
+    "code": "invalid_type",
+    "message": "Telefone inválido."
+   },
+   {
+    "path": [
+     "cep"
+    ],
+    "code": "invalid_type",
+    "message": "CEP inválido."
+   },
+   {
+    "path": [
+     "street"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a rua."
+   },
+   {
+    "path": [
+     "number"
+    ],
+    "code": "invalid_type",
+    "message": "Informe o número."
+   },
+   {
+    "path": [
+     "complement"
+    ],
+    "code": "invalid_type",
+    "message": "Valor inválido."
+   },
+   {
+    "path": [
+     "district"
+    ],
+    "code": "invalid_type",
+    "message": "Informe o bairro."
+   },
+   {
+    "path": [
+     "city"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a cidade."
+   },
+   {
+    "path": [
+     "state"
+    ],
+    "code": "invalid_type",
+    "message": "Selecione o estado."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = missing": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = null": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = {\"a\":1}": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"0\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "0",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"5000000\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "500000000",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"5.000.000,00\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "500000000",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"1,5\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "150",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \" 10,00 \"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "1000",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "999999999999",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "legalName": "Demo Ltda",
+   "tradeName": "",
+   "taxId": "12345678000190",
+   "annualRevenueReais": "999999999999999900",
+   "phone": "1133334444",
+   "cep": "01310100",
+   "street": "Rua A",
+   "number": "10",
+   "complement": "",
+   "district": "Centro",
+   "city": "São Paulo",
+   "state": "SP"
+  }
+ },
+ "issuerFields (pt): annualRevenueReais = \"\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_small",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"   \"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_small",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"abc\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"-1\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"1.00\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"1,234\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"1,\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"5 000\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"1e3\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "custom",
+    "message": "Use o formato 5.000.000,00 (só números, ponto de milhar e vírgula decimal)."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = 10": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "invalid_type",
+    "message": "Informe a receita bruta anual."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_big",
+    "message": "Use no máximo 16 caracteres."
+   }
+  ]
+ },
+ "issuerFields (pt): annualRevenueReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": [
+   {
+    "path": [
+     "annualRevenueReais"
+    ],
+    "code": "too_big",
+    "message": "Use no máximo 16 caracteres."
    }
   ]
  },
@@ -4652,7 +5422,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "annualRevenueReais": "Use the format 5.000.000,00 (digits only, dot as thousands separator and comma for decimals)."
+     "annualRevenueReais": "Use the format 5,000,000.00 (digits only, comma as thousands separator and point for decimals)."
     }
    },
    "writes": []
@@ -5223,7 +5993,7 @@
    ]
   }
  },
- "createOffering: baseCapReais = \"5.000.000,00\"": {
+ "createOffering: baseCapReais = \"5,000,000.00\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5250,7 +6020,7 @@
    ]
   }
  },
- "createOffering: baseCapReais = \"1,5\"": {
+ "createOffering: baseCapReais = \"1.5\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5277,7 +6047,7 @@
    ]
   }
  },
- "createOffering: baseCapReais = \" 10,00 \"": {
+ "createOffering: baseCapReais = \" 10.00 \"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5304,7 +6074,7 @@
    ]
   }
  },
- "createOffering: baseCapReais = \"9.999.999.999,99\"": {
+ "createOffering: baseCapReais = \"9,999,999,999.99\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5391,7 +6161,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5404,46 +6174,46 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: baseCapReais = \"1.00\"": {
+ "createOffering: baseCapReais = \"1,00\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: baseCapReais = \"1,234\"": {
+ "createOffering: baseCapReais = \"1.234\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: baseCapReais = \"1,\"": {
+ "createOffering: baseCapReais = \"1.\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5456,7 +6226,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5469,7 +6239,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "baseCapReais": "Use the format 5.000.000,00."
+     "baseCapReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5488,7 +6258,7 @@
    "writes": []
   }
  },
- "createOffering: baseCapReais = \"10.000.000.000,00\"": {
+ "createOffering: baseCapReais = \"10,000,000,000.00\"": {
   "accepted": false,
   "detail": {
    "result": {
@@ -5607,7 +6377,7 @@
    ]
   }
  },
- "createOffering: targetMinReais = \"5.000.000,00\"": {
+ "createOffering: targetMinReais = \"5,000,000.00\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5634,7 +6404,7 @@
    ]
   }
  },
- "createOffering: targetMinReais = \"1,5\"": {
+ "createOffering: targetMinReais = \"1.5\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5661,7 +6431,7 @@
    ]
   }
  },
- "createOffering: targetMinReais = \" 10,00 \"": {
+ "createOffering: targetMinReais = \" 10.00 \"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5688,7 +6458,7 @@
    ]
   }
  },
- "createOffering: targetMinReais = \"9.999.999.999,99\"": {
+ "createOffering: targetMinReais = \"9,999,999,999.99\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -5775,7 +6545,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5788,46 +6558,46 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: targetMinReais = \"1.00\"": {
+ "createOffering: targetMinReais = \"1,00\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: targetMinReais = \"1,234\"": {
+ "createOffering: targetMinReais = \"1.234\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: targetMinReais = \"1,\"": {
+ "createOffering: targetMinReais = \"1.\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5840,7 +6610,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5853,7 +6623,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "targetMinReais": "Use the format 5.000.000,00."
+     "targetMinReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -5872,7 +6642,7 @@
    "writes": []
   }
  },
- "createOffering: targetMinReais = \"10.000.000.000,00\"": {
+ "createOffering: targetMinReais = \"10,000,000,000.00\"": {
   "accepted": false,
   "detail": {
    "result": {
@@ -5991,7 +6761,7 @@
    ]
   }
  },
- "createOffering: sharePriceReais = \"5.000.000,00\"": {
+ "createOffering: sharePriceReais = \"5,000,000.00\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -6018,7 +6788,7 @@
    ]
   }
  },
- "createOffering: sharePriceReais = \"1,5\"": {
+ "createOffering: sharePriceReais = \"1.5\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -6045,7 +6815,7 @@
    ]
   }
  },
- "createOffering: sharePriceReais = \" 10,00 \"": {
+ "createOffering: sharePriceReais = \" 10.00 \"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -6072,7 +6842,7 @@
    ]
   }
  },
- "createOffering: sharePriceReais = \"9.999.999.999,99\"": {
+ "createOffering: sharePriceReais = \"9,999,999,999.99\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -6159,7 +6929,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -6172,46 +6942,46 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: sharePriceReais = \"1.00\"": {
+ "createOffering: sharePriceReais = \"1,00\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: sharePriceReais = \"1,234\"": {
+ "createOffering: sharePriceReais = \"1.234\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
   }
  },
- "createOffering: sharePriceReais = \"1,\"": {
+ "createOffering: sharePriceReais = \"1.\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -6224,7 +6994,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -6237,7 +7007,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "sharePriceReais": "Use the format 5.000.000,00."
+     "sharePriceReais": "Use the format 5,000,000.00."
     }
    },
    "writes": []
@@ -6256,7 +7026,7 @@
    "writes": []
   }
  },
- "createOffering: sharePriceReais = \"10.000.000.000,00\"": {
+ "createOffering: sharePriceReais = \"10,000,000,000.00\"": {
   "accepted": false,
   "detail": {
    "result": {
@@ -7275,6 +8045,1286 @@
    "writes": []
   }
  },
+ "createOffering (pt): valid": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): valid with an unknown key": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): input undefined": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {}
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): input null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {}
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): input \"text\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {}
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): input 1": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {}
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): input []": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {}
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): input {}": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta.",
+     "targetMinReais": "Informe a meta mínima.",
+     "additionalLotPct": "Informe o lote adicional (0 se não houver).",
+     "windowDays": "Informe o prazo de captação, em dias.",
+     "sharePriceReais": "Informe o valor por cota.",
+     "category": "Selecione uma categoria.",
+     "network": "Selecione a rede de publicação."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = missing": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = {\"a\":1}": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"0\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "0",
+      "hard_cap_cents": "0",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"5000000\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "500000000",
+      "hard_cap_cents": "625000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"5.000.000,00\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "500000000",
+      "hard_cap_cents": "625000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"1,5\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "150",
+      "hard_cap_cents": "187",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \" 10,00 \"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "1000",
+      "hard_cap_cents": "1250",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "999999999999",
+      "hard_cap_cents": "1249999999998",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "999999999999999900",
+      "hard_cap_cents": "1249999999999999875",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): baseCapReais = \"\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"   \"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"abc\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"-1\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"1.00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"1,234\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"1,\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"5 000\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"1e3\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = 10": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Informe o valor da oferta."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): baseCapReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "baseCapReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = missing": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = {\"a\":1}": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"0\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "0",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"5000000\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "500000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"5.000.000,00\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "500000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"1,5\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "150",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \" 10,00 \"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "1000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "999999999999",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "999999999999999900",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): targetMinReais = \"\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"   \"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"abc\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"-1\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"1.00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"1,234\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"1,\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"5 000\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"1e3\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = 10": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Informe a meta mínima."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): targetMinReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "targetMinReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = missing": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = null": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = {\"a\":1}": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"0\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "0",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"5000000\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "500000000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"5.000.000,00\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "500000000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"1,5\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "150",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \" 10,00 \"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "1000",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"9.999.999.999,99\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "999999999999",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"9999999999999999\"": {
+  "accepted": true,
+  "detail": {
+   "result": {
+    "status": "success"
+   },
+   "writes": [
+    {
+     "table": "offerings",
+     "op": "insert",
+     "values": {
+      "issuer_id": "22222222-2222-4222-8222-222222222222",
+      "status": "draft",
+      "target_min_cents": "50000000",
+      "base_cap_cents": "100000000",
+      "hard_cap_cents": "125000000",
+      "share_price_cents": "999999999999999900",
+      "category": "pmes",
+      "rede": "sepolia",
+      "opens_at": "<date>",
+      "closes_at": "<date>",
+      "is_demo": false
+     }
+    }
+   ]
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"   \"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"abc\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"-1\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"1.00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"1,234\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"1,\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"5 000\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"1e3\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use o formato 5.000.000,00."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = 10": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Informe o valor por cota."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"10.000.000.000,00\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
+ "createOffering (pt): sharePriceReais = \"99999999999999999\"": {
+  "accepted": false,
+  "detail": {
+   "result": {
+    "status": "error",
+    "message": "Corrija os campos destacados.",
+    "fieldErrors": {
+     "sharePriceReais": "Use no máximo 16 caracteres."
+    }
+   },
+   "writes": []
+  }
+ },
  "reserveInvestment: valid": {
   "accepted": true,
   "detail": {
@@ -7699,7 +9749,7 @@
    ]
   }
  },
- "reserveInvestment: amountReais = \"5.000.000,00\"": {
+ "reserveInvestment: amountReais = \"5,000,000.00\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7719,7 +9769,7 @@
    ]
   }
  },
- "reserveInvestment: amountReais = \"1,5\"": {
+ "reserveInvestment: amountReais = \"1.5\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7739,7 +9789,7 @@
    ]
   }
  },
- "reserveInvestment: amountReais = \" 10,00 \"": {
+ "reserveInvestment: amountReais = \" 10.00 \"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7759,7 +9809,7 @@
    ]
   }
  },
- "reserveInvestment: amountReais = \"9.999.999.999,99\"": {
+ "reserveInvestment: amountReais = \"9,999,999,999.99\"": {
   "accepted": true,
   "detail": {
    "result": {
@@ -7832,7 +9882,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
@@ -7845,46 +9895,46 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
   }
  },
- "reserveInvestment: amountReais = \"1.00\"": {
+ "reserveInvestment: amountReais = \"1,00\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
   }
  },
- "reserveInvestment: amountReais = \"1,234\"": {
+ "reserveInvestment: amountReais = \"1.234\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
   }
  },
- "reserveInvestment: amountReais = \"1,\"": {
+ "reserveInvestment: amountReais = \"1.\"": {
   "accepted": false,
   "detail": {
    "result": {
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
@@ -7897,7 +9947,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
@@ -7910,7 +9960,7 @@
     "status": "error",
     "message": "Fix the highlighted fields.",
     "fieldErrors": {
-     "amountReais": "Use the format 1.000,00."
+     "amountReais": "Use the format 1,000.00."
     }
    },
    "writes": []
@@ -7929,7 +9979,7 @@
    "writes": []
   }
  },
- "reserveInvestment: amountReais = \"10.000.000.000,00\"": {
+ "reserveInvestment: amountReais = \"10,000,000,000.00\"": {
   "accepted": false,
   "detail": {
    "result": {

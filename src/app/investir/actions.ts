@@ -20,21 +20,21 @@ import { CAP_OCCUPYING_STATUSES } from "@/lib/investments";
 import { maskCnpjPublic } from "@/lib/masks";
 import type { TokenCategory } from "@/lib/mock/assets";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { reaisToCents } from "@/lib/money";
 import { getIssuerLogoVersion, issuerLogoUrl } from "@/lib/storage/issuer-logo";
-import { getDictionary } from "@/lib/i18n/server";
+import { getDictionary, getLocale } from "@/lib/i18n/server";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { firstFieldErrors } from "@/lib/registration-schemas";
-import { moneyText } from "@/lib/validation";
+import { moneyInCents } from "@/lib/validation";
+import type { Locale } from "@/lib/i18n/locale";
 
 export type ReserveInvestmentState =
   | { status: "success" }
   | { status: "error"; message: string; fieldErrors?: Partial<Record<string, string>> };
 
-function reserveInvestmentSchema(e: Dictionary["serverErrors"]) {
+function reserveInvestmentSchema(e: Dictionary["serverErrors"], locale: Locale) {
   return z.object({
     offeringId: z.string(e.invalidOffering).uuid(e.invalidOffering),
-    amountReais: moneyText(e, e.invest.amountRequired, e.amountFormat),
+    amountReais: moneyInCents(e, locale, e.invest.amountRequired, e.amountFormat),
   });
 }
 
@@ -75,14 +75,9 @@ export async function reserveInvestment(dataInput: unknown): Promise<ReserveInve
     return { status: "error", message: e.investorsOnly.reserve };
   }
 
-  const parsed = reserveInvestmentSchema(e).safeParse(dataInput);
+  const parsed = reserveInvestmentSchema(e, await getLocale()).safeParse(dataInput);
   if (!parsed.success) {
     return { status: "error", message: e.fixFields, fieldErrors: firstFieldErrors(parsed.error) };
-  }
-
-  const amountCents = reaisToCents(parsed.data.amountReais);
-  if (amountCents === null) {
-    return { status: "error", message: e.fixFields, fieldErrors: { amountReais: e.amountFormat } };
   }
 
   const admin = createAdminClient();
@@ -110,7 +105,7 @@ export async function reserveInvestment(dataInput: unknown): Promise<ReserveInve
   const { error } = await admin.from("investments").insert({
     offering_id: parsed.data.offeringId,
     investor_id: accountId,
-    amount_cents: amountCents.toString(),
+    amount_cents: parsed.data.amountReais.toString(),
     is_demo: process.env.NIARA_ENV === "demo",
   });
 
