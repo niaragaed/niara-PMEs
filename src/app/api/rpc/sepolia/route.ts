@@ -1,11 +1,13 @@
 import "server-only";
 import { z } from "zod";
-import { areKnown, contractsReadBy } from "@/lib/web3/knownContracts";
+import { encodeFunctionResult, multicall3Abi } from "viem";
+import { readsIn, stateIfKnown } from "@/lib/web3/knownContracts";
+import { MULTICALL3, type PublicState, type Read } from "@/lib/web3/publicState";
 import { QuotaReachedError } from "@/lib/web3/rpcBudget";
 import { MAX_RPC_BATCH, RPC_PROXY_PATH } from "@/lib/web3/rpcProxyPath";
 import { takeRpcQuota } from "@/lib/web3/rpcQuota";
 import { safeErrorText } from "@/lib/web3/serverRpc";
-import { type Pay, type RpcAnswer, SHARED_SECONDS, sharedRead } from "@/lib/web3/sharedReads";
+import { type Pay, publicRead, type RpcAnswer, SHARED_SECONDS, sharedRead } from "@/lib/web3/sharedReads";
 
 // The browser's Sepolia reads (src/lib/web3/config.ts points wagmi here). The RPC key stays on the
 // server. Only what the site's pages call gets through; everything the visitor signs goes from the
@@ -50,8 +52,8 @@ const callSchema = z.strictObject({
   method: z.string(),
   params: z.unknown().optional(),
 });
-/** `contracts`: what an eth_call reads. The other methods name no contract. */
-type Call = { id: number | string; method: string; params: unknown[]; contracts: string[] };
+/** `reads`: what is inside an eth_call. The other methods name no contract. */
+type Call = { id: number | string; method: string; params: unknown[]; reads: Read[] };
 
 const refuse = (status: number, error: string, headers: Record<string, string> = {}) =>
   Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
@@ -96,9 +98,9 @@ function parseCalls(body: string): { calls: Call[]; batched: boolean } | null {
     if (!checked?.success) return null;
     // Everything in the parameters is hexadecimal, a block name or a boolean: no meaning is in the case.
     const plain = JSON.parse(JSON.stringify(checked.data ?? []).toLowerCase());
-    const contracts = method === "eth_call" ? contractsReadBy(plain[0]) : [];
-    if (!contracts) return null;
-    allowed.push({ id, method, params: plain, contracts });
+    const reads = method === "eth_call" ? readsIn(plain[0]) : [];
+    if (!reads) return null;
+    allowed.push({ id, method, params: plain, reads });
   }
   return { calls: allowed, batched };
 }
@@ -111,9 +113,36 @@ function ownBlock(request: Request): number | null {
 
 const isRevert = (error: { code: number; message: string; data?: unknown }) => error.code === 3 || error.data !== undefined || /revert/i.test(error.message);
 
-async function read({ method, params }: Call, pay: Pay, own: number | null): Promise<RpcAnswer> {
-  if (method !== "eth_call" || params[1] !== "latest" || own === null) return sharedRead(method, params, pay);
-  const answer = await sharedRead(method, [params[0], `0x${own.toString(16)}`], pay);
+/** The answer to an eth_call that only asks for what is the same for everybody, or null if it asks for more. */
+async function fromState({ params, reads }: Call, state: PublicState): Promise<RpcAnswer | null> {
+  const results = await Promise.all(reads.map((read) => state.find(read)));
+  const all = results.filter((result) => result !== undefined);
+  if (all.length < results.length) return null;
+  if ((params[0] as { to: string }).to === MULTICALL3) return { result: encodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", result: all }) };
+  const [{ success, returnData }] = all;
+  return success ? { result: returnData } : { error: { code: 3, message: "execution reverted", data: returnData } };
+}
+
+async function read(call: Call, state: () => Promise<PublicState>, pay: Pay, own: number | null): Promise<RpcAnswer> {
+  const { method, params, reads } = call;
+  if (method === "eth_blockNumber") return publicRead("block_number", []);
+  if (method === "eth_gasPrice") return publicRead("gas_price", []);
+  // From here on the visitor chose something: a transaction, a block, an address or an amount. Only what
+  // is the same for everybody is left out of the visitor's quota.
+  if (method !== "eth_call" || params[1] !== "latest") return sharedRead(method, params, pay);
+  // No function without arguments is longer than its four bytes, so this asks for nothing in vain.
+  const current = reads.length > 0 && reads.every(({ data }) => data.length === 10) ? await state() : null;
+  const forAll = current && (await fromState(call, current));
+  if (current && forAll && (own === null || current.block >= own)) return forAll;
+  if (own === null) return sharedRead(method, params, pay);
+  return sharedRead(method, [params[0], `0x${own.toString(16)}`], pay).then(atOwnBlock, (error: unknown) => {
+    // A few seconds old is better than nothing, and it is what everybody else sees.
+    if (forAll && error instanceof QuotaReachedError) return forAll;
+    throw error;
+  });
+}
+
+function atOwnBlock(answer: RpcAnswer): RpcAnswer {
   // A node that hasn't got that block yet. viem tries again after a 502, and never after this error.
   if ("error" in answer && !isRevert(answer.error)) throw new Error(`no state at the visitor's own block: ${answer.error.message}`);
   return answer;
@@ -155,10 +184,11 @@ export async function POST(request: Request) {
   try {
     await count({ reads: calls.length });
     const pay: Pay = (method) => count({ method });
-    if (!(await areKnown([...new Set(calls.flatMap(({ contracts }) => contracts))], pay))) return refuse(400, "contract not allowed");
+    const state = await stateIfKnown(calls.flatMap(({ reads }) => reads));
+    if (!state) return refuse(400, "contract not allowed");
     const own = ownBlock(request);
     // One failure refuses the batch, but what was already paid for is still finished and shared.
-    const settled = await Promise.allSettled(calls.map((call) => read(call, pay, own)));
+    const settled = await Promise.allSettled(calls.map((call) => read(call, state, pay, own)));
     const answers = settled.map((answer) => {
       if (answer.status === "fulfilled") return answer.value;
       const { reason } = answer;

@@ -2186,7 +2186,7 @@ export const en = {
       insufficientEth: "Not enough Sepolia ETH to pay the gas for this transaction.",
       rpcUnavailable: "Couldn't reach the Sepolia RPC. Please try again in a moment.",
       readsUsedUp:
-        "The site has used up today's reads of the Sepolia network, so this data can't be shown or updated. They start again at 00:00 UTC (21:00 in Brasília). Nothing you've already sent is lost: your wallet shows your transactions.",
+        "The site has used up today's Sepolia reads of this kind, and your wallet couldn't answer in its place. Check that your wallet is connected and on Sepolia, then try again. The site's own reads start again at 00:00 UTC (21:00 in Brasília). Nothing you've already sent is lost: your wallet shows your transactions.",
       confirmationNotRead:
         "Your transaction was sent, but the site couldn't read its confirmation. Check it in your wallet before trying again.",
       unknown: "Unknown error while processing the transaction.",

@@ -1,16 +1,19 @@
 import "server-only";
 import { z } from "zod";
 import { shared } from "@/lib/shared-cache";
-import { QuotaReachedError } from "./rpcBudget";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { AlreadyReadError, PUBLIC_READS, type PublicRead, QuotaReachedError, takePublicRead } from "./rpcBudget";
 import { redactRpc, serverRpcUrl } from "./serverRpc";
 
 // One Sepolia read for everybody who asks for the same thing. The browser route answers from here, so
 // many people on one offering cost as much as one.
 
-/** About one Sepolia block: an older answer could miss a block, a newer one would say the same. */
-export const SHARED_SECONDS = 12;
-/** The block number is how a page notices that its transaction was mined, so it can't wait for a block. */
-const BLOCK_NUMBER_SECONDS = 3;
+/** As long as the state of the offerings, so that one page never mixes moments further apart than that. */
+export const SHARED_SECONDS = PUBLIC_READS.offerings.seconds;
+
+const WAIT_MS = 250;
+/** Five seconds in all, still below the 10 s after which viem gives up. */
+const WAITS = 20;
 
 /** Below the 10 s after which viem gives up in the browser, so it gets an answer it can retry. */
 const UPSTREAM_TIMEOUT_MS = 8_000;
@@ -61,7 +64,7 @@ const isMined = (method: string, result: unknown) =>
  * Identical reads at the same moment wait for the same answer. `pay` runs only if this read really goes
  * to the RPC, right before it, and stops it by throwing.
  */
-export async function sharedRead(method: string, params: unknown[], pay: Pay, seconds = method === "eth_blockNumber" ? BLOCK_NUMBER_SECONDS : SHARED_SECONDS): Promise<RpcAnswer> {
+export async function sharedRead(method: string, params: unknown[], pay: Pay, seconds: number = SHARED_SECONDS): Promise<RpcAnswer> {
   for (;;) {
     let paidHere = false;
     try {
@@ -77,6 +80,22 @@ export async function sharedRead(method: string, params: unknown[], pay: Pay, se
       // The visitor this one was waiting for had no quota left. That isn't this one's problem: ask again.
       if (error instanceof QuotaReachedError && !paidHere) continue;
       throw error;
+    }
+  }
+}
+
+/**
+ * The answer to one of the reads that are the same for every visitor. `params` must come from the site's
+ * own configuration and database, never from a request. `seconds` can only make the answer last longer.
+ */
+export async function publicRead(name: PublicRead, params: unknown[], seconds: number = PUBLIC_READS[name].seconds): Promise<RpcAnswer> {
+  for (let waits = 0; ; waits++) {
+    try {
+      return await sharedRead(PUBLIC_READS[name].method, params, () => takePublicRead(createAdminClient(), name), seconds);
+    } catch (error) {
+      // Another instance is reading it, and its answer will be in the cache in a moment.
+      if (!(error instanceof AlreadyReadError) || waits === WAITS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
     }
   }
 }

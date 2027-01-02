@@ -388,25 +388,34 @@ wagmi (`config.ts`) points at `/api/rpc/sepolia`, which adds the key on the serv
   anything. During a publication the page only reads the receipt, by the transaction's hash; the new contract
   is known from the moment `confirmPublication()` writes it, after checking the orchestrator's event and the
   factories. Never let something the visitor sends make a contract known.
-- **Shared reads** (`src/lib/web3/sharedReads.ts`): identical reads of all visitors cost one call every
-  12 s (3 s for `eth_blockNumber`). Errors, and transactions that aren't mined, are never kept. A page must
+- 🔴 **Two kinds of reads, two budgets.** *Public* reads are the same for everybody, and no visitor may be able
+  to use up their budget: they are the four of `PUBLIC_READS` (`src/lib/web3/rpcBudget.ts`, and the same names in
+  migration 0024), and nothing in them may come from a request. *Personal* reads carry something the visitor
+  chose, with a limit per IP and day (`src/lib/web3/rpcQuota.ts`) and one for all (`SEPOLIA_PERSONAL_CU_PER_DAY`).
+  Never pay for anything a visitor chose from the public budget.
+- **Public state** (`src/lib/web3/publicState.ts`): one call reads the functions of `src/lib/web3/publicReads.ts` of every
+  offering, and each visitor's read is answered from it, function by function. A new function without arguments
+  that a page shows goes into `publicReads.ts`; otherwise it is paid as personal. `take_public_read()` allows
+  each public read twice per period, so `PUBLIC_BUDGET` is the most a day can cost.
+- **Shared reads** (`src/lib/web3/sharedReads.ts`): one answer serves everybody for 12 s (6 s for the block number,
+  30 s for the gas price). Errors, and transactions that aren't mined, are never kept. A page must
   not expect a newer answer than that, except after its own transaction: the answer with the receipt sets
   the cookie `niara_own_block`, and for 15 s that visitor reads the state at that block. So every write hook
   must wait with `waitForTransactionReceipt` and then refetch.
-- `take_rpc_quota()` (migration 0024, `src/lib/web3/rpcQuota.ts`) counts for every server instance, per
-  visitor: calls that reach the RPC (300 a minute, 20,000 a day) and, apart, everything asked for (3,000 a
+- **Personal reads used up** = HTTP 200 with the JSON-RPC error `READS_USED_UP`. Then `src/lib/web3/siteTransport.ts` asks
+  the visitor's connected wallet, which must be on Sepolia before and after it answers, and only for that error. Without
+  a wallet that can answer, `describeOnChainError()` translates it. The server never reads through a wallet.
+- `take_rpc_quota()` also limits a visitor's calls (600 a minute) and everything asked for (3,000 reads a
   minute). It stores a keyed hash of the IP that changes every day, never the IP.
-- **Daily budgets** (`src/lib/web3/rpcBudget.ts`, same function): every Sepolia request of the site, the
-  server's own included, is paid in Alchemy's compute units before it is sent. The browser route
-  (`SEPOLIA_BROWSER_CU_PER_DAY`, 150,000), `/socios`, the publication checks and the sync each have their own,
-  so visitors can never stop the sync. A new server client needs a `spend`, and a new method its price in
-  `CU`. If the count fails, nothing is read. Used up = HTTP 200 with the JSON-RPC error `READS_USED_UP`,
-  which viem doesn't repeat and `describeOnChainError()` translates.
-- `tests/rpc-load.test.ts` measures an hour of 30 viewers, a day of an abuser, the sync and `/socios`. When its
-  numbers change, change the table in `docs/preview-environment.md` ("What the Sepolia reads cost") too.
-- A poll of a visible page costs budget: don't poll what can't change (`moeda()`, decimals), and poll a
-  wallet's position slowly (only its own transactions change it). React Query stops in a hidden tab; a
-  `setInterval` that reads a chain must check `document.hidden` itself.
+- Every Sepolia request of the site, the server's own included, is paid in Alchemy's compute units before it is sent.
+  `/socios`, the publication checks and the sync each have their own budget. A new server client needs a `spend`, and
+  a new method its price in `CU`. If the count fails, nothing is read.
+- `tests/rpc-load.test.ts` (attackers, `/socios`, the sync) and `tests/rpc-demo.test.ts` (30 wallets for 3 hours) measure
+  all this. When their numbers change, change the tables in `docs/preview-environment.md` ("What the Sepolia reads
+  cost") too. `tests/rpc-wallet.test.ts` invests with a fake wallet, with and without personal reads left.
+- Don't poll what can't change (`moeda()`, decimals), and poll a wallet's position slowly (only its own
+  transactions change it). React Query stops in a hidden tab; a `setInterval` that reads a chain must check
+  `document.hidden` itself.
 - `npm run build` ends with `scripts/check-client-bundle.ts`, which fails if an RPC URL with a key is in a
   file that a browser can download.
 
@@ -463,7 +472,7 @@ or investor) before summing, never in JS.
   `deploy_block` to `last_synced_block` was read) and `onchain_events` (key `(tx_hash, log_index)`).
   `save_onchain_window()` saves a window's events and moves its cursors in one transaction, and refuses
   (`PT409`) if another run moved a cursor first. The tables of `0012`–`0014` are kept, unused by new code.
-- **`0024_rpc_quota.sql`**: `rpc_usage`, `rpc_budget` and `take_rpc_quota()`, see "Sepolia reads of the browser" above.
+- **`0024_rpc_quota.sql`**: `rpc_usage`, `rpc_budget`, `rpc_public_reads`, `take_rpc_quota()` and `take_public_read()`, see "Sepolia reads of the browser" above.
 - **`0002_settlement.sql`**: `settle_offering()` (closes the window: if raised ≥
   minimum target → `funded` + cancels unpaid reservations; otherwise → `failed` +
   refunds paid ones) and `mark_offering_settled()` (called by the app **after**
@@ -2459,7 +2468,11 @@ src/
     web3/serverRpc.ts  the server's Sepolia client (SEPOLIA_RPC_URL) and
                        safeErrorText(), which keeps the URL out of errors
     web3/knownContracts.ts  which contracts the browser may read
+    web3/publicReads.ts  the contract functions that are the same for every visitor
+    web3/publicState.ts  reads them for all offerings in one call
     web3/sharedReads.ts  one Sepolia read for everybody who asks for the same thing
+    web3/siteTransport.ts  the browser's reads: the site, or the visitor's wallet when
+                       the site has no personal reads left
     web3/rpcQuota.ts   how many Sepolia reads one visitor may make, see
                        "Sepolia reads of the browser"
     web3/rpcBudget.ts  what each part of the site may spend at the RPC per day

@@ -46,7 +46,8 @@ test("0022: granting the one function gives the server its call back and opens n
     ["settle_offering", "uuid", "settle_offering(gen_random_uuid())"],
     ["mark_offering_settled", "uuid", "mark_offering_settled(gen_random_uuid())"],
     ["confirm_investment", "uuid, text, text", "confirm_investment(gen_random_uuid(), 'k', 'r')"],
-    ["take_rpc_quota", "text, integer, integer, text, integer, integer, integer, integer, integer", "take_rpc_quota('sync', 1, 1)"],
+    ["take_rpc_quota", "text, integer, integer, text, integer, integer, integer, integer", "take_rpc_quota('sync', 1, 1)"],
+    ["take_public_read", "text, integer, integer, integer, integer", "take_public_read('offerings', 12, 2, 26, 26)"],
   ]) {
     const denied = { message: `permission denied for function ${name}` };
     const server = () => as(db, "service_role", () => db.query(`select ${call}`)).then(() => "ran", (error: Error) => error.message);
@@ -78,6 +79,6 @@ test("0024 and 0023: the rollbacks run, in that order, and open nothing", async 
   const before = await reach(db, "service_role");
   for (const sql of [...rollback("0024"), ...rollback("0023")]) await db.exec(sql);
   await assertClosed(db);
-  const gone = before.filter((name) => !/rpc|^onchain_(?:events|cursors)$|save_onchain_window/.test(name));
+  const gone = before.filter((name) => !/rpc|public_read|^onchain_(?:events|cursors)$|save_onchain_window/.test(name));
   assert.deepEqual(await reach(db, "service_role"), gone);
 });

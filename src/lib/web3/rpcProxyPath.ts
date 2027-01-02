@@ -6,7 +6,8 @@ export const RPC_PROXY_PATH = "/api/rpc/sepolia";
 export const MAX_RPC_BATCH = 20;
 
 /**
- * The JSON-RPC error code for "no more reads today", sent with HTTP 200: viem doesn't try an unknown
- * code again, and would repeat any HTTP error that could pass.
+ * The JSON-RPC error code for "no more reads of this kind today", sent with HTTP 200: viem doesn't try an
+ * unknown code again, and would repeat any HTTP error that could pass. siteTransport.ts looks for it, and
+ * then asks the visitor's own wallet.
  */
 export const READS_USED_UP = -32097;

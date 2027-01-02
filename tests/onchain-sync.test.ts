@@ -343,7 +343,7 @@ test("the cron answers 200 only when everything is saved, and 5xx otherwise", as
 test("visitors and /socios can use up their budgets, and the sync still saves everything", async (t) => {
   const logs = [{ offering: A, block: 500, tx: hash(1), index: 0 }];
   const { chain, printed } = await setup(t, { head: 1000, finalized: 900, deployed: { [A]: 100 }, logs });
-  await db.exec("insert into rpc_budget (day, scope, spent_cu) select (now() at time zone 'utc')::date, scope, 1000000 from unnest(array['browser', 'partners', 'publication']) scope");
+  await db.exec("insert into rpc_budget (day, scope, spent_cu) select (now() at time zone 'utc')::date, scope, 1000000 from unnest(array['public', 'personal', 'partners', 'publication']) scope");
   assert.equal((await cron()).status, 200);
   assert.deepEqual(await savedEvents(), names(logs));
 

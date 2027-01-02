@@ -2190,7 +2190,7 @@ export const pt = {
       insufficientEth: "Saldo de ETH de Sepolia insuficiente para pagar o gas desta transação.",
       rpcUnavailable: "Não foi possível falar com o RPC de Sepolia. Tente novamente em instantes.",
       readsUsedUp:
-        "O site já usou todas as leituras da rede Sepolia de hoje, então estes dados não podem ser mostrados nem atualizados. Elas voltam às 21h de Brasília (00:00 UTC). Nada do que você já enviou se perde: a sua carteira mostra as suas transações.",
+        "O site já usou todas as leituras deste tipo na rede Sepolia hoje, e a sua carteira não conseguiu responder no lugar dele. Confira se a carteira está conectada e na Sepolia e tente de novo. As leituras do site voltam às 21h de Brasília (00:00 UTC). Nada do que você já enviou se perde: a sua carteira mostra as suas transações.",
       confirmationNotRead:
         "A sua transação foi enviada, mas o site não conseguiu ler a confirmação. Confira na sua carteira antes de tentar de novo.",
       unknown: "Erro desconhecido ao processar a transação.",

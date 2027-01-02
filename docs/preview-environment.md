@@ -69,7 +69,7 @@ order. Most of them can only run once.
 | `0021_revoke_api_role_table_access` | Takes every table privilege from `anon` and `authenticated`, which older projects grant automatically. Changes nothing on a new project |
 | `0022_function_and_default_privileges` | Takes EXECUTE on every function from everyone except `service_role`, and stops new tables, sequences and functions from giving the API roles anything |
 | `0023_onchain_events` | Events and cursors of the Sepolia sync, one cursor per offering, and `save_onchain_window`. They replace the tables of `0012` to `0014`, which stay |
-| `0024_rpc_quota` | Counters of the Sepolia reads of each visitor and of the daily budgets, and `take_rpc_quota`. Without it the site reads nothing from Sepolia |
+| `0024_rpc_quota` | Counters of the Sepolia reads: of each visitor, of the daily budgets and of the public reads, with `take_rpc_quota` and `take_public_read`. Without it the site reads nothing from Sepolia |
 
 ## 3. Check the tables and the buckets
 
@@ -157,7 +157,7 @@ The command asks for the value, so it doesn't end up in the shell history.
 | `NIARA_ENV` | `demo` |
 | `NIARA_PAYMENT_ADAPTER`, `NIARA_KYC_ADAPTER`, `NIARA_CHAIN_ADAPTER` | `mock` |
 | `SEPOLIA_RPC_URL` | **Preview's own**, sensitive. An Alchemy Sepolia URL with a key that production doesn't use, and that isn't limited to a domain. Without it no page shows anything from Sepolia and publishing there can't be confirmed |
-| `SEPOLIA_BROWSER_CU_PER_DAY` | Optional: what all visitors together may spend per day (see "What the Sepolia reads cost"). Empty means 150,000 |
+| `SEPOLIA_PERSONAL_CU_PER_DAY` | Optional: what all visitors together may spend per day on reads about their own wallets (see "What the Sepolia reads cost"). Empty means 200,000 |
 | `NEXT_PUBLIC_MOCKBRL_ADDRESS`, `NEXT_PUBLIC_OFERTAS_ONCHAIN`, `NEXT_PUBLIC_ORQUESTRADOR_ADDRESS` | Same as production: public testnet addresses |
 | `DATABASE_URL`, `DIRECT_URL` | Don't set. The site doesn't read them, and production's must not be in Preview |
 
@@ -314,53 +314,72 @@ methods the site calls, as published on 2026-12-31
 | `eth_blockNumber` | 10 |
 
 A batch costs the sum of its calls. The site pays for every request in the database before sending it
-(`take_rpc_quota`, migration `0024`), and each part of it has its own budget per UTC day, so no part can
-stop another. The prices and the budgets are in `src/lib/web3/rpcBudget.ts`: change the prices there when
+(migration `0024`), and each part of it has its own budget per UTC day, so no part can stop another. The prices and the budgets are in `src/lib/web3/rpcBudget.ts`: change the prices there when
 Alchemy changes them.
 
 | Part | CU per day | When it is used up |
 |---|---|---|
-| Visitors' browsers, all together | 150,000, or `SEPOLIA_BROWSER_CU_PER_DAY` | The pages say so, in the visitor's language |
+| Public reads: what is the same for every visitor | 852,644, the most they can cost | It can't be |
+| Personal reads: wallets, amounts and transactions of all visitors together | 200,000, or `SEPOLIA_PERSONAL_CU_PER_DAY`. One IP: 100,000 | The browser reads through the visitor's own wallet |
 | `/socios` | 400,000 | It shows what is saved, and which blocks are missing |
 | Publication checks | 100,000 | The offering stays pending; the next visit checks it again |
 | Hourly sync | 200,000 | It answers 503, and continues the next day from where it stopped |
 
-What that means in practice, measured by `tests/rpc-load.test.ts` with the real route, counters and budgets
-against a local RPC and a simulated clock:
+**Public reads.** The state of every offering, the decimals and symbols of the payment tokens, the block number
+and the gas price. Nothing in them comes from a visitor, so there are exactly four, and one answer serves
+everybody for 12 s, 1 min (1 day once complete), 6 s and 30 s. The state of all offerings is a single call,
+so more offerings cost nothing more, and a page that asks for a part of it, or in another order, is answered
+from it (`src/lib/web3/publicState.ts`). The database allows each of the four twice per period: once is normal,
+and the second is for a failure of the RPC or two server instances asking at the same moment. So a day has
+a maximum, whatever visitors do, and the budget is that maximum.
 
-| Situation | Reads asked for | Refused | Calls to the RPC | CU |
-|---|---|---|---|---|
-| 30 people on one offering and one IP, one hour, no wallet connected | 7,186 | 0 | 305 | 7,930 |
-| The same, all with a connected wallet | 9,016 | 0 | 2,110 | 54,860 |
-| One abuser with 20 IPs, a whole day | 10,400 | 4,631 | 5,769 | 149,994, all in the first minute |
-| One hourly sync | | | 3 | 100, so 2,400 a day |
-| `/socios`, one visit | | | 4 | 116 |
-| `/socios`, reloaded every 30 s all day | | | 11,520 | 334,080 a day, some 10M a month |
+**Personal reads.** Everything that carries something the visitor chose: an address, an amount, a transaction,
+a block. They can be used up, by one IP for itself or by several IPs for everybody. Then the browser of somebody
+with a connected wallet sends the same read to that wallet (`src/lib/web3/siteTransport.ts`), which must say that it
+is on Sepolia before and after it answers. Somebody without a wallet has no personal reads.
+
+What that means in practice, measured by `tests/rpc-load.test.ts` and `tests/rpc-demo.test.ts` with the real
+route, counters and budgets against a local RPC and a simulated clock:
+
+| Situation | Refused | Personal CU | Public CU |
+|---|---|---|---|
+| 30 people with connected wallets on one IP for 3 hours, on five offerings, each investing twice | 0 of 23,506 reads | 42,040, which is 42% of what one IP has | 23,726 |
+| One investment, with its two transactions | 0 | 252 | |
+| One IP attacking all day | Everything personal after 9 min | 99,984 | No new visitor was refused, at any hour |
+| 20 IPs attacking all day | Everything personal after 12 min | 199,988 | No new visitor was refused, at any hour |
+| An hour of visitors asking for the public reads in every order and group | 0 | 0 | 16,226, with 4 different calls |
+| A whole day of that, without RPC failures | 0 | 0 | 388,826 at most |
+
+| Situation | Calls to the RPC | CU |
+|---|---|---|
+| One hourly sync | 3 | 100, so 2,400 a day |
+| `/socios`, one visit | 4 | 116 |
+| `/socios`, reloaded every 30 s all day | 11,520 | 334,080 a day, some 10M a month |
 
 - `/socios` doesn't poll: a page left open costs nothing until somebody reloads it, and all visits in the
   same 30 seconds cost one.
-- One offering open somewhere all day costs up to 187,200 CU (26 every 12 s), more than the default budget,
-  and a second offering costs the same again. On a demo day, set `SEPOLIA_BROWSER_CU_PER_DAY` to
-  55,000 for each hour and offering with 30 connected wallets, and redeploy.
-- An abuser with enough addresses can use up the visitors' budget in a minute, and then nobody reads the
-  chain on the site's pages until 00:00 UTC. That is the limit working: the account, the sync, `/socios` and
-  everything else that uses the same account go on. To reopen the pages the same day, raise the variable.
-- All budgets used up every day is 850,000 CU a day, 25.5M a month.
+- A demo with more than 30 wallets on one IP, or longer than a few hours, can reach that IP's limit. Nothing
+  stops: the wallets answer. To raise it, change `CU_PER_DAY` in `src/lib/web3/rpcQuota.ts`.
+- An attacker on the same IP as a visitor can still use up that IP's requests (3,000 reads a minute).
+- All budgets used up every day is 1,752,644 CU a day, 52.6M in 30 days. The public part only gets there if the
+  RPC fails all day long; without failures it is 1,288,826 a day, 38.7M in 30 days. `/socios` is most of
+  the rest. Leave room above that in Alchemy's usage limit, which stops everything at once.
 - A long sync pays for twenty `eth_getLogs` at a time after its first five calls, so `spent_cu` of a catch-up
   can be up to 1,200 CU per run above what it used.
 
 The first refusal of the day is logged once: `[rpc budget] "<part>" used up its <number> CU of today`.
-How much was spent:
+How much was spent (`scope` is `public`, `personal`, `partners`, `publication` or `sync`):
 
 ```sql
 select day, scope, spent_cu, refused from rpc_budget order by day desc, scope;
 ```
 
-**What is stored.** `rpc_usage` has one row per visitor and UTC day: three counters, the minute they belong
-to, and an HMAC-SHA256 of the IP address (of the /64 network, for IPv6) whose key only the server has and
+**What is stored.** `rpc_usage` has one row per visitor and UTC day: three counters, the minute two of them
+belong to, and an HMAC-SHA256 of the IP address (of the /64 network, for IPv6) whose key only the server has and
 which changes every day. It never holds the address. The first visitor or hourly sync of each UTC day
 deletes the rows of the days before, so in production they last 25 hours at most. `rpc_budget` has one row
-per day and part, with nothing about visitors, and is deleted after 30 days.
+per day and part, with nothing about visitors, and is deleted after 30 days. `rpc_public_reads` has four rows,
+one per public read, with nothing about visitors either.
 
 ## Release order
 
@@ -442,9 +461,10 @@ from pg_default_acl where defaclnamespace in (0, 'public'::regnamespace) order b
 select to_regclass('public.onchain_cursors') as cursors, to_regclass('public.onchain_events') as events,
        to_regprocedure('public.save_onchain_window(bigint, bigint, text[], jsonb)') as save_function;
 
--- 0024: must return three nulls before, and three names after
-select to_regclass('public.rpc_usage') as usage, to_regclass('public.rpc_budget') as budget,
-       to_regprocedure('public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer, integer)') as quota_function;
+-- 0024: must return five nulls before, and five names after
+select to_regclass('public.rpc_usage') as usage, to_regclass('public.rpc_budget') as budget, to_regclass('public.rpc_public_reads') as public_reads,
+       to_regprocedure('public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer)') as quota_function,
+       to_regprocedure('public.take_public_read(text, integer, integer, integer, integer)') as public_function;
 ```
 
 Any other policy in the last result that reads `issuer-logos` or `issuer-banners` also allows listing,
@@ -461,7 +481,7 @@ and `0020` doesn't remove it.
 | `0022` | Fifth query above | `everyone`, `anon` and `authenticated` are `false` on every row; `server` is `true` for `settle_offering`, `mark_offering_settled` and `confirm_investment` |
 | `0022` | Sixth query above | For `created_by = postgres`: no `anon=` or `authenticated=`, and one row `any schema`, kind `f`, with only `postgres=X/postgres`. Rows of `supabase_admin` don't change: `postgres` has no permission to. They only affect objects that Supabase itself creates |
 | `0023` | Seventh query above | Three names. The first query then shows both tables with every value `true`, the fourth still returns no rows, and the fifth shows `save_onchain_window` with only `server` = `true` |
-| `0024` | Eighth query above | Three names. The first query then shows `rpc_usage` and `rpc_budget` with every value `true`, the fourth still returns no rows, and the fifth shows `take_rpc_quota` with only `server` = `true` |
+| `0024` | Eighth query above | Five names. The first query then shows `rpc_usage`, `rpc_budget` and `rpc_public_reads` with every value `true`, the fourth still returns no rows, and the fifth shows `take_rpc_quota` and `take_public_read` with only `server` = `true` |
 
 Then run `npm run check:db-privileges` (above) against production. It must pass.
 
@@ -497,6 +517,7 @@ no failure of the site can be fixed that way. `tests/db-rollback.test.ts` runs t
   old public RPC key back in the browser code, and once that key is revoked they show nothing from
   Sepolia there, so fix the current one instead. To remove it anyway, only while no deployment with
   `/api/rpc/sepolia` is in use, because that route, the sync, `/socios` and the publication checks read
-  nothing without the function:
-  `drop function public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer, integer);`
-  `drop table public.rpc_usage, public.rpc_budget;`
+  nothing without the functions:
+  `drop function public.take_public_read(text, integer, integer, integer, integer);`
+  `drop function public.take_rpc_quota(text, integer, integer, text, integer, integer, integer, integer);`
+  `drop table public.rpc_usage, public.rpc_budget, public.rpc_public_reads;`

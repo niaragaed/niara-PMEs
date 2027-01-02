@@ -63,6 +63,8 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
   const CONTRACT_ABI = [...ofertaCaptacaoAbi, ...erc20Abi] as unknown as Abi;
   function callContract(to: string, data: `0x${string}`): `0x${string}` {
     if (to.toLowerCase() === MULTICALL3) {
+      // getBlockNumber(), which viem's ABI doesn't have.
+      if (data === "0x42cbb15c") return hash(chain.head);
       const call = decodeFunctionData({ abi: multicall3Abi, data });
       if (call.functionName === "getEthBalance") return hash(5);
       const [calls] = call.args as unknown as [{ target: string; callData: `0x${string}` }[]];
@@ -87,6 +89,11 @@ export async function mockChain(t: TestContext, initial: { head: number; finaliz
     if (method === "eth_getTransactionReceipt") {
       const block = chain.mined[params[0] as string];
       return block === undefined ? null : { transactionHash: params[0], blockNumber: hex(block), blockHash: blockHash(block), status: "0x1", logs: [], transactionIndex: "0x0", gasUsed: "0x1", cumulativeGasUsed: "0x1", type: "0x2" };
+    }
+    if (method === "eth_getTransactionByHash") {
+      const block = chain.mined[params[0] as string];
+      const where = block === undefined ? { blockNumber: null, blockHash: null, transactionIndex: null } : { blockNumber: hex(block), blockHash: blockHash(block), transactionIndex: "0x0" };
+      return { hash: params[0], from: address(0xbeef), to: address(0xbeef), nonce: "0x1", value: "0x0", input: "0x", gas: "0x1", type: "0x2", ...where };
     }
     if (method === "eth_getBlockByNumber") {
       const number = params[0] === "finalized" ? chain.finalized : Number(params[0]);

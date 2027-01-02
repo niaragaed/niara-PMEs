@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import { useConnection, useReadContracts } from "wagmi";
 import { getMockBrlContractAt, getOnChainContracts, type OnChainOfferingAddresses } from "../contracts";
 import { describeOnChainError } from "../errors";
+import { OFFERING_READS, TOKEN_READS } from "../publicReads";
 import { useDictionary } from "@/lib/i18n/client";
 
 // The contract's `Estado` enum, in order — on-chain values, not interface copy.
@@ -57,11 +58,13 @@ type Reads = readonly { status: "success" | "failure"; error?: unknown }[] | und
 /** True once every read answered. What a contract can never change isn't asked for again after that. */
 const allAnswered = (reads: Reads, count: number) => reads?.length === count && reads.every(({ status }) => status === "success");
 
-// Each poll of a visible page spends the site's daily budget of Sepolia reads (src/lib/web3/rpcBudget.ts).
-// React Query stops it while the tab is hidden.
+// The terms are the same for everybody, so however many pages ask, one read answers them all
+// (src/lib/web3/publicState.ts). The position spends the visitor's own quota (rpcQuota.ts), and only the
+// wallet's own transactions change it: the page reads it again after each one, so the slow poll is only
+// for what the same wallet does in another window. React Query stops both while the tab is hidden.
 const TERMS_INTERVAL_MS = 15_000;
-/** Only the wallet's own transactions change its position, and the page reads it again after each one. */
-const POSITION_INTERVAL_MS = 60_000;
+const POSITION_INTERVAL_MS = 300_000;
+const POSITION_RETRY_MS = 60_000;
 const untilAnswered = (count: number, interval: number) => ({
   staleTime: Infinity,
   refetchInterval: (query: { state: { data?: unknown } }) => (allAnswered(query.state.data as Reads, count) ? false : interval),
@@ -95,18 +98,8 @@ export function useOnChainOfferingTerms(addresses: OnChainOfferingAddresses | nu
   } = useReadContracts({
     contracts: contracts
       ? [
-          { ...contracts.ofertaCaptacao, functionName: "estado" },
-          { ...contracts.ofertaCaptacao, functionName: "totalArrecadado" },
-          { ...contracts.ofertaCaptacao, functionName: "metaMinima" },
-          { ...contracts.ofertaCaptacao, functionName: "metaMaxima" },
-          { ...contracts.ofertaCaptacao, functionName: "precoPorCota" },
-          { ...contracts.ofertaCaptacao, functionName: "prazo" },
-          { ...contracts.ofertaCaptacao, functionName: "tetoPorInvestidor" },
-          { ...contracts.ofertaCaptacao, functionName: "taxaBps" },
-          { ...contracts.ofertaCaptacao, functionName: "recursosLiberados" },
-          { ...contracts.ofertaCaptacao, functionName: "moeda" },
-          { ...contracts.participacaoToken, functionName: "decimals" },
-          { ...contracts.participacaoToken, functionName: "symbol" },
+          ...OFFERING_READS.map((functionName) => ({ ...contracts.ofertaCaptacao, functionName })),
+          ...TOKEN_READS.map((functionName) => ({ ...contracts.participacaoToken, functionName })),
         ]
       : [],
     query: { enabled: Boolean(contracts), refetchInterval: TERMS_INTERVAL_MS },
@@ -125,8 +118,7 @@ export function useOnChainOfferingTerms(addresses: OnChainOfferingAddresses | nu
   } = useReadContracts({
     contracts: mockBrlContract
       ? [
-          { ...mockBrlContract, functionName: "decimals" },
-          { ...mockBrlContract, functionName: "symbol" },
+          ...TOKEN_READS.map((functionName) => ({ ...mockBrlContract, functionName })),
         ]
       : [],
     query: { enabled: Boolean(mockBrlContract), ...untilAnswered(STAGE2_CONTRACT_COUNT, TERMS_INTERVAL_MS) },
@@ -235,7 +227,10 @@ export function useMyOnChainPosition(addresses: OnChainOfferingAddresses | null)
             { ...contracts.participacaoToken, functionName: "balanceOf", args: [address] },
           ]
         : [],
-    query: { enabled: Boolean(mockBrlContract) && baseEnabled, refetchInterval: POSITION_INTERVAL_MS },
+    query: {
+      enabled: Boolean(mockBrlContract) && baseEnabled,
+      refetchInterval: ({ state }) => (allAnswered(state.data as Reads, STAGE2_POSITION_COUNT) ? POSITION_INTERVAL_MS : POSITION_RETRY_MS),
+    },
   });
 
   const stage1Complete = baseEnabled && allAnswered(data, STAGE1_POSITION_COUNT);

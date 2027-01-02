@@ -61,8 +61,8 @@ test("a secret key in any NEXT_PUBLIC_ variable is refused without being printed
   for (const secret of SECRETS) assert.equal(problem({ SUPABASE_SERVICE_ROLE_KEY: secret }), "");
 });
 
-test("the daily budget of the browser's reads must be a whole number", () => {
-  const name = "SEPOLIA_BROWSER_CU_PER_DAY";
+test("the daily budget of personal reads must be a whole number", () => {
+  const name = "SEPOLIA_PERSONAL_CU_PER_DAY";
   for (const value of ["", "  ", "0", "150000", " 150000 "]) assert.equal(problem({ [name]: value }), "", value);
   for (const value of ["abc777", "-1", "1.5", "1e5", "150 000", "150.000", "1234567890"]) {
     const message = problem({ [name]: value });
